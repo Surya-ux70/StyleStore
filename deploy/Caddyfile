@@ -1,0 +1,18 @@
+# Routes /api/* to the .NET API and everything else to Next.js.
+# Cloudflare Tunnel connects to this on port 80, so Caddy does not manage certificates here.
+{
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

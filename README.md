@@ -1,0 +1,83 @@
+# StyleStore
+
+Men's styling and clothing store: mobile-first storefront, admin panel with photo upload, checkout with Razorpay and cash on delivery. Working name; the brand name is not decided yet.
+
+**Stack:** ASP.NET Core (.NET 10) API and worker, PostgreSQL 17, Next.js (App Router, TypeScript, Tailwind), Cloudflare R2 for photos, Docker Compose for hosting.
+
+The full design (HLD and LLD) and the milestone-by-milestone build plan live in Claude documents:
+
+- Build plan: https://claude.ai/artifact/Se1hjuLAnT8rKBQNWcM2Kr
+- HLD + LLD (database, API contracts, flows): https://claude.ai/artifact/BXM1ukje3tbYkTTEfo6E24
+
+## Status
+
+**M0 (project setup) is done.** Next is **M1: database and catalog API**.
+
+## Run it locally
+
+You need: .NET 10 SDK, Node.js 22, Docker (for Postgres), Git.
+
+```bash
+# 1. Configuration
+cp .env.example .env
+cp web/.env.example web/.env.local
+
+# 2. Local services (Postgres on :5432, Mailpit inbox on http://localhost:8025)
+docker compose -f deploy/docker-compose.dev.yml up -d
+
+# 3. API on http://localhost:5080  (terminal 1)
+dotnet run --project src/StyleStore.Api
+
+# 4. Worker  (terminal 2)
+dotnet run --project src/StyleStore.Worker
+
+# 5. Web on http://localhost:3000  (terminal 3)
+cd web && npm install && npm run dev
+```
+
+Check it works:
+
+- http://localhost:5080/api/health returns `{"status":"ok",...}`
+- http://localhost:5080/api/v1/catalog/ping returns `{"module":"catalog","status":"ok"}`
+- http://localhost:3000 shows the store placeholder, http://localhost:3000/admin the admin placeholder
+
+## Checks (same as CI)
+
+```bash
+dotnet build StyleStore.sln -c Release
+dotnet test StyleStore.sln -c Release
+dotnet format StyleStore.sln --verify-no-changes
+cd web && npm run lint && npx tsc --noEmit && npm run build
+```
+
+## Repository layout
+
+```
+src/
+  StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
+  StyleStore.Worker/         Background worker (heartbeat now; job loop in M1)
+  Modules/Catalog/           Placeholder module showing the AddX / MapX pattern
+  Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock
+tests/StyleStore.UnitTests/  xUnit tests
+web/                         Next.js storefront and /admin
+deploy/                      docker-compose.dev.yml (local), docker-compose.yml + Caddyfile (server)
+.github/workflows/           ci.yml, deploy-staging.yml (manual)
+```
+
+Rules that apply to every change are in `CLAUDE.md`.
+
+## What was verified when M0 was built
+
+Built and run in a sandbox without Docker, NuGet or GitHub access:
+
+- API, worker, catalog module and shared kernel compile with zero warnings (warnings are errors); the API was started and `/api/health`, `/api/v1/catalog/ping`, correlation-id handling and JSON logging were checked.
+- Money and Result logic was checked with a throwaway console app (8 of 8 cases pass).
+- The web app installs, passes `eslint`, builds in standalone mode and serves `/`, `/admin` and `/healthz`.
+- All YAML files parse.
+
+**Not run yet, so check on your machine or in the first CI run:**
+
+- `tests/StyleStore.UnitTests` (needs the xUnit packages from NuGet; it mirrors the 8 checks above).
+- The three Dockerfiles and `deploy/docker-compose.yml` (no Docker in the sandbox).
+- `deploy-staging.yml` (needs a server and these secrets: `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY`).
+- The database health check, OpenAPI document and generated web API client, which are added in M1 together with Npgsql and EF Core.

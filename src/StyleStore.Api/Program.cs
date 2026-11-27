@@ -1,0 +1,67 @@
+using System.Diagnostics;
+using System.Threading.RateLimiting;
+using StyleStore.Catalog;
+using StyleStore.SharedKernel;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Structured JSON logs (one JSON object per line) for easy shipping later.
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(o => o.IncludeScopes = true);
+
+var webOrigin = builder.Configuration["App:StoreBaseUrl"] ?? "http://localhost:3000";
+
+builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddProblemDetails();
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(webOrigin).AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
+
+// Global limiter: 120 requests per minute per client IP. Stricter per-route limits come with auth (M2).
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddCatalog();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+// Correlation ID: reuse the caller's header or create one, return it, and attach it to every log line.
+app.Use(async (ctx, next) =>
+{
+    var id = ctx.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString("n");
+    ctx.Response.Headers["X-Correlation-Id"] = id;
+    var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Request");
+    using (logger.BeginScope(new Dictionary<string, object> { ["correlationId"] = id }))
+    {
+        var sw = Stopwatch.StartNew();
+        await next();
+        logger.LogInformation("{Method} {Path} -> {Status} in {Ms} ms",
+            ctx.Request.Method, ctx.Request.Path, ctx.Response.StatusCode, sw.ElapsedMilliseconds);
+    }
+});
+
+app.UseCors();
+app.UseRateLimiter();
+
+// Health check. The database check is added in M1 together with EF Core and Npgsql.
+app.MapGet("/api/health", (IClock clock) => Results.Ok(new
+{
+    status = "ok",
+    service = "stylestore-api",
+    time = clock.UtcNow,
+}));
+
+app.MapCatalog();
+
+app.Run();
+
+// Needed so integration tests can reference the entry point.
+public partial class Program;

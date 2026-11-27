@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

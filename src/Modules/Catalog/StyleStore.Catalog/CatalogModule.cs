@@ -1,0 +1,23 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace StyleStore.Catalog;
+
+/// <summary>
+/// Placeholder module that proves the module pattern: each module exposes
+/// <c>AddX(services)</c> and <c>MapX(app)</c>, and nothing else is public.
+/// Real catalog code arrives in milestone M1.
+/// </summary>
+public static class CatalogModule
+{
+    public static IServiceCollection AddCatalog(this IServiceCollection services) => services;
+
+    public static IEndpointRouteBuilder MapCatalog(this IEndpointRouteBuilder app)
+    {
+        app.MapGroup("/api/v1/catalog")
+            .MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
+        return app;
+    }
+}
