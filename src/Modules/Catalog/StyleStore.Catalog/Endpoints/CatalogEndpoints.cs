@@ -31,7 +31,24 @@ internal static class CatalogEndpoints
                 ? ValidationFailed(errors)
                 : Results.Ok(await listing.FacetsAsync(request.Filters, ct));
         });
+
+        group.MapGet("/products/{slug}", async (string slug, ProductDetails details, CancellationToken ct) =>
+            await details.GetBySlugAsync(slug, ct) is { } product
+                ? Results.Ok(product)
+                : NotFound("Product not found"));
+
+        group.MapGet("/products/{id}/availability", async (string id, ProductDetails details, CancellationToken ct) =>
+            Guid.TryParse(id, out var productId) && await details.GetAvailabilityAsync(productId, ct) is { } result
+                ? Results.Ok(result)
+                : NotFound("Product not found"));
     }
+
+    /// <summary>RFC 7807 problem details with the stable code NOT_FOUND.</summary>
+    private static IResult NotFound(string title) => Results.Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: title,
+        type: "https://stylestore.local/errors/not-found",
+        extensions: new Dictionary<string, object?> { ["code"] = "NOT_FOUND" });
 
     /// <summary>RFC 7807 problem details with the stable code VALIDATION_FAILED.</summary>
     private static IResult ValidationFailed(Dictionary<string, string[]> errors) => Results.Problem(

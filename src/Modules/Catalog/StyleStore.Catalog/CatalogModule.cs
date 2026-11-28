@@ -22,6 +22,7 @@ public static class CatalogModule
         services.AddScoped<FacetProjector>();
         services.AddScoped<ProductSearch>();
         services.AddScoped<ProductListing>();
+        services.AddScoped<ProductDetails>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         return services;
     }
