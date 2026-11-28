@@ -22,6 +22,7 @@ You need: .NET 10 SDK, Node.js 22, Docker (for Postgres), Git.
 ```bash
 # 1. Configuration
 cp .env.example .env
+# put a secret in Auth__OtpHmacKey in .env (the API will not start without it):  openssl rand -base64 48
 cp web/.env.example web/.env.local
 
 # 2. Local services (Postgres on :5432, Mailpit inbox on http://localhost:8025)

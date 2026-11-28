@@ -24,6 +24,7 @@ public sealed class ApiFactory(string connectionString, int cacheSeconds = 0, in
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = connectionString,
+                ["Auth:OtpHmacKey"] = "test-only-otp-key-0123456789-abcdefghijklmnopqrstuvwxyz",
                 ["Caching:PublicSeconds"] = cacheSeconds.ToString(CultureInfo.InvariantCulture),
                 ["RateLimit:PermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
             }));

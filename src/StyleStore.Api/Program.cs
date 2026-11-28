@@ -43,6 +43,7 @@ builder.Services.AddCatalog();
 builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
+builder.Services.AddIdentityAuth();
 
 var app = builder.Build();
 
