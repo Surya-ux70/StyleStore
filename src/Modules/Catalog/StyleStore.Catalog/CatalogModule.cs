@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using StyleStore.Catalog.Endpoints;
 using StyleStore.Catalog.Infrastructure;
+using StyleStore.Catalog.Queries;
 using StyleStore.Persistence;
 
 namespace StyleStore.Catalog;
@@ -19,14 +21,16 @@ public static class CatalogModule
         services.AddSingleton<IModelContribution, CatalogModelContribution>();
         services.AddScoped<FacetProjector>();
         services.AddScoped<ProductSearch>();
+        services.AddScoped<ProductListing>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapCatalog(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/v1/catalog")
-            .MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
+        var group = app.MapGroup("/api/v1/catalog");
+        group.MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
+        CatalogEndpoints.Map(group);
         return app;
     }
 }

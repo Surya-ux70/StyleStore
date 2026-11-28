@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using StyleStore.Api.Seeding;
 using StyleStore.Catalog;
 using StyleStore.Inventory;
@@ -34,14 +35,16 @@ builder.Services.AddProblemDetails();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(webOrigin).AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
 
-// Global limiter: 120 requests per minute per client IP. Stricter per-route limits come with auth (M2).
-builder.Services.AddRateLimiter(o =>
+// Global limiter: RateLimit:PermitPerMinute (default 120) requests per minute per client IP. Stricter per-route limits come with auth (M2).
+builder.Services.AddRateLimiter(o => o.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
+builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
 {
-    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Read when the limiter is first built, so it reflects the final configuration (tests override it).
+    var permitPerMinute = config.GetValue("RateLimit:PermitPerMinute", 120);
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
         RateLimitPartition.GetFixedWindowLimiter(
             ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // Order matters for the EF model: Inventory points at a Catalog entity, so AddCatalog comes first.
