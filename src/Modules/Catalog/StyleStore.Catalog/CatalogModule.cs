@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using StyleStore.Catalog.Admin;
 using StyleStore.Catalog.Endpoints;
 using StyleStore.Catalog.Infrastructure;
 using StyleStore.Catalog.Queries;
@@ -26,6 +27,7 @@ public static class CatalogModule
         services.AddScoped<ProductDetails>();
         services.AddScoped<SearchSuggestions>();
         services.AddScoped<NavigationMenu>();
+        services.AddScoped<ProductAdmin>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         services.AddJobHandler<RebuildFacetsHandler>(RebuildFacetsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 4);
         return services;
@@ -38,6 +40,9 @@ public static class CatalogModule
         CatalogEndpoints.Map(group);
         SearchAndContentEndpoints.MapSearch(app.MapGroup("/api/v1/search").RequireRateLimiting(PublicRateLimiting.PolicyName));
         SearchAndContentEndpoints.MapContent(app.MapGroup("/api/v1/content").RequireRateLimiting(PublicRateLimiting.PolicyName));
+
+        // Admin: every endpoint declares its permission.
+        AdminProductEndpoints.Map(app.MapGroup("/api/v1/admin/products").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 }

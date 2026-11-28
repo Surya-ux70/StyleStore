@@ -7,7 +7,8 @@ namespace StyleStore.Catalog.Queries;
 /// <summary>Reads for the product page: static detail by slug, live price and stock by id. Only active products are visible.</summary>
 public sealed class ProductDetails(NpgsqlDataSource dataSource)
 {
-    public async Task<ProductDetail?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    /// <param name="anyStatus">True for the admin preview: drafts and archived products are shown too.</param>
+    public async Task<ProductDetail?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default, bool anyStatus = false)
     {
         await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
 
@@ -20,8 +21,8 @@ public sealed class ProductDetails(NpgsqlDataSource dataSource)
               FROM catalog.products p
               LEFT JOIN catalog.brands b ON b.id = p.brand_id
               LEFT JOIN catalog.size_charts sc ON sc.id = p.size_chart_id
-             WHERE p.slug = @slug AND p.status = 'active'
-            """, new { slug = slug.ToLowerInvariant() }, cancellationToken: cancellationToken));
+             WHERE p.slug = @slug AND (@anyStatus OR p.status = 'active')
+            """, new { slug = slug.ToLowerInvariant(), anyStatus }, cancellationToken: cancellationToken));
         if (head is null)
         {
             return null;

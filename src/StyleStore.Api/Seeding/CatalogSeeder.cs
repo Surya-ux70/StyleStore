@@ -282,8 +282,5 @@ public sealed class CatalogSeeder(CommerceDbContext db, IClock clock, int random
     private static string Pick(Random rng, string[] items) => items[rng.Next(items.Length)];
 
     private static string Slugify(string text)
-    {
-        var chars = text.ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray();
-        return string.Join('-', new string(chars).Split('-', StringSplitOptions.RemoveEmptyEntries));
-    }
+        => StyleStore.Catalog.Admin.Slugs.From(text);
 }
