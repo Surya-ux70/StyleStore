@@ -10,6 +10,7 @@ public static class InventoryModule
     public static IServiceCollection AddInventory(this IServiceCollection services)
     {
         services.AddSingleton<IModelContribution, InventoryModelContribution>();
+        services.AddScoped<IStockWriter, StockWriter>();
         return services;
     }
 }

@@ -87,6 +87,22 @@ internal static class AdminProductEndpoints
             })
             .RequirePermission(Permissions.CatalogWrite);
 
+        group.MapPost("/{id:guid}/colours", async (Guid id, ColourInput? body, ClaimsPrincipal user, VariantMatrix matrix, CancellationToken ct) =>
+                ToResult(await matrix.AddColourAsync(ActorId(user), id, body, ct)))
+            .RequirePermission(Permissions.CatalogWrite);
+
+        group.MapPut("/{id:guid}/colours/{colourId:guid}", async (Guid id, Guid colourId, ColourInput? body, ClaimsPrincipal user, VariantMatrix matrix, CancellationToken ct) =>
+                ToResult(await matrix.UpdateColourAsync(ActorId(user), id, colourId, body, ct)))
+            .RequirePermission(Permissions.CatalogWrite);
+
+        group.MapDelete("/{id:guid}/colours/{colourId:guid}", async (Guid id, Guid colourId, ClaimsPrincipal user, VariantMatrix matrix, CancellationToken ct) =>
+                ToResult(await matrix.DeleteColourAsync(ActorId(user), id, colourId, ct)))
+            .RequirePermission(Permissions.CatalogWrite);
+
+        group.MapPut("/{id:guid}/variants", async (Guid id, VariantMatrixInput? body, ClaimsPrincipal user, VariantMatrix matrix, CancellationToken ct) =>
+                ToResult(await matrix.SaveMatrixAsync(ActorId(user), id, body, ct)))
+            .RequirePermission(Permissions.CatalogWrite);
+
         // The storefront product page for any status, so a draft can be checked before it goes live.
         group.MapGet("/{id:guid}/preview", async (Guid id, CommerceDbContext db, ProductDetails details, CancellationToken ct) =>
                 await db.Set<Product>().Where(p => p.Id == id).Select(p => p.Slug).FirstOrDefaultAsync(ct) is { } slug
