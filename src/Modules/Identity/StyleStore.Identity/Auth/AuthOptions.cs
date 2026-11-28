@@ -8,6 +8,9 @@ public sealed class AuthOptions
 
     /// <summary>Key for the HMAC-SHA256 that hashes OTP codes (Auth__OtpHmacKey). At least 32 characters; generate with `openssl rand -base64 48`.</summary>
     public string OtpHmacKey { get; set; } = "";
+
+    /// <summary>Whether cookies carry the Secure flag (Auth__CookieSecure). Unset means yes everywhere except Development and Testing.</summary>
+    public bool? CookieSecure { get; set; }
 }
 
 /// <summary>Configuration section "Sms": which provider sends text messages and how to reach it.</summary>

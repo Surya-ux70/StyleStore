@@ -12,6 +12,15 @@ public static class ApiErrorCodes
     public const string Forbidden = "FORBIDDEN";
     public const string RateLimited = "RATE_LIMITED";
     public const string InternalError = "INTERNAL_ERROR";
+
+    // Not in the LLD list: 401 needed a code, and an SMS outage is not the caller's mistake.
+    public const string Unauthenticated = "UNAUTHENTICATED";
+    public const string SmsUnavailable = "SMS_UNAVAILABLE";
+
+    // From the LLD list (sign-in).
+    public const string OtpInvalid = "OTP_INVALID";
+    public const string OtpExpired = "OTP_EXPIRED";
+    public const string OtpLocked = "OTP_LOCKED";
 }
 
 /// <summary>
@@ -37,11 +46,28 @@ public static class ApiProblems
             type: TypeFor(ApiErrorCodes.NotFound),
             extensions: new Dictionary<string, object?> { ["code"] = ApiErrorCodes.NotFound });
 
+    /// <summary>Any problem with a stable code. Extensions are added next to <c>code</c> (for example <c>errors</c> or <c>attemptsLeft</c>).</summary>
+    public static IResult Create(int status, string code, string title, IDictionary<string, object?>? extensions = null)
+    {
+        var all = new Dictionary<string, object?> { ["code"] = code };
+        foreach (var (key, value) in extensions ?? new Dictionary<string, object?>())
+        {
+            all[key] = value;
+        }
+
+        return Results.Problem(statusCode: status, title: title, type: TypeFor(code), extensions: all);
+    }
+
+    public static IResult Unauthenticated(string title = "Sign in required") => Create(StatusCodes.Status401Unauthorized, ApiErrorCodes.Unauthenticated, title);
+
+    public static IResult Forbidden(string title = "You do not have access to this") => Create(StatusCodes.Status403Forbidden, ApiErrorCodes.Forbidden, title);
+
     public static string TypeFor(string code) => TypeBase + code.ToLowerInvariant().Replace('_', '-');
 
     public static string? CodeFor(int status) => status switch
     {
         StatusCodes.Status400BadRequest => ApiErrorCodes.ValidationFailed,
+        StatusCodes.Status401Unauthorized => ApiErrorCodes.Unauthenticated,
         StatusCodes.Status403Forbidden => ApiErrorCodes.Forbidden,
         StatusCodes.Status404NotFound => ApiErrorCodes.NotFound,
         StatusCodes.Status429TooManyRequests => ApiErrorCodes.RateLimited,

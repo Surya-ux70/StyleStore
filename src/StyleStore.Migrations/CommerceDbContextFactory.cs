@@ -31,6 +31,7 @@ public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<Comme
         var options = new DbContextOptionsBuilder<CommerceDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsAssembly(PersistenceModule.MigrationsAssemblyName))
             .UseSnakeCaseNamingConvention()
+            .UseModuleAwareModelCache()
             .Options;
         return new CommerceDbContext(options, Contributions());
     }

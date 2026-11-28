@@ -36,4 +36,25 @@ public class ModelContributionDriftTests(PostgresFixture db)
         Assert.Equal("variants", foreignKey.PrincipalEntityType.GetTableName());
         Assert.Equal("catalog", foreignKey.PrincipalEntityType.GetSchema());
     }
+
+    [Fact]
+    public void Contexts_built_from_different_modules_never_share_a_compiled_model()
+    {
+        // EF caches one model per context type per process; the cache key must include the module list.
+        // A context with only Catalog is built FIRST, so a shared cache would hand the full set the small model.
+        CommerceDbContext Build(params IModelContribution[] contributions) => new(
+            new DbContextOptionsBuilder<CommerceDbContext>()
+                .UseNpgsql("Host=localhost;Database=model_only")
+                .UseSnakeCaseNamingConvention()
+                .UseModuleAwareModelCache()
+                .Options,
+            contributions);
+
+        using var small = Build(new ExtensionsContribution(), new StyleStore.Catalog.Infrastructure.CatalogModelContribution());
+        using var full = Build([.. CommerceDbContextFactory.Contributions()]);
+
+        Assert.Null(small.Model.FindEntityType(typeof(StyleStore.Identity.Domain.Customer)));
+        Assert.NotNull(full.Model.FindEntityType(typeof(StyleStore.Identity.Domain.Customer)));
+        Assert.NotNull(small.Model.FindEntityType(typeof(StyleStore.Catalog.Domain.Product)));
+    }
 }

@@ -42,7 +42,8 @@ public static class PersistenceModule
         // Migrations live in StyleStore.Migrations (the composition root that references every module).
         services.AddDbContext<CommerceDbContext>((sp, options) => options
             .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>(), o => o.MigrationsAssembly(MigrationsAssemblyName))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention()
+            .UseModuleAwareModelCache());
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag]);

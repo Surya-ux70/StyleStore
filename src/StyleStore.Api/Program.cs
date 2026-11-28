@@ -68,6 +68,7 @@ app.Use(async (ctx, next) =>
 app.UseCors();
 app.UseRateLimiter();
 app.UsePublicCaching();
+app.UseIdentityAuth();
 
 // Liveness: never touches the database. Readiness (database check) is /api/health/ready.
 app.MapReadinessCheck();
@@ -79,6 +80,7 @@ app.MapGet("/api/health", (IClock clock) => Results.Ok(new
 }));
 
 app.MapCatalog();
+app.MapIdentity();
 
 app.Run();
 
