@@ -1,3 +1,5 @@
+using StyleStore.Web;
+
 namespace StyleStore.Identity.Auth;
 
 public static class AuthConstants
@@ -18,7 +20,7 @@ public static class AuthConstants
     public static readonly TimeSpan SlideAfter = TimeSpan.FromMinutes(10);
 
     // ----- admins: a separate scheme, cookie and set of rules, never shared with customers -----
-    public const string AdminScheme = "AdminSession";
+    public const string AdminScheme = AdminAuthorization.Scheme;
 
     /// <summary>Authorization policy for endpoints that need any signed-in admin.</summary>
     public const string AdminPolicy = "Admin";

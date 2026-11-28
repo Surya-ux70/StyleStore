@@ -63,6 +63,8 @@ public static class IdentityModule
         services.AddScoped<SignInService>();
         services.AddScoped<AdminAuthService>();
         services.AddScoped<AdminPasswordService>();
+        services.AddScoped<AdminUsersService>();
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, PermissionHandler>();
 
         // Customers sign in with ss_session, admins with ss_admin: two schemes, never interchangeable.
         services.AddAuthentication()
@@ -92,6 +94,9 @@ public static class IdentityModule
 
         // Admin sign-in: a stricter per-IP limit on top of the per-account lockout.
         AdminAuthEndpoints.Map(app.MapGroup("/api/v1/admin/auth").RequireRateLimiting(PublicRateLimiting.AuthPolicyName));
+
+        // Admin areas: every endpoint declares its permission (RequirePermission); the group adds the general limit.
+        AdminUsersEndpoints.Map(app.MapGroup("/api/v1/admin/users").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 }

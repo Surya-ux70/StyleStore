@@ -1,36 +1,32 @@
 using StyleStore.Identity.Domain;
+using StyleStore.Web;
 
 namespace StyleStore.Identity.Admin;
 
 /// <summary>
-/// What each admin role may do (M2 plan roles table; permission names from the plan's admin API reference). Every
-/// /api/v1/admin endpoint declares one of these. Owner-only areas (admin users, settings, store credit, audit log,
-/// reports) have their own permission that only the owner holds.
+/// What each admin role may do (M2 plan roles table). The permission names live in <see cref="Permissions"/> (shared, so
+/// every module's admin endpoints can declare them); this is the one place that maps roles to them.
 /// </summary>
 public static class AdminPermissions
 {
-    public const string CatalogWrite = "catalog.write";
-    public const string MediaWrite = "media.write";
-    public const string InventoryWrite = "inventory.write";
-    public const string ContentWrite = "content.write";
-    public const string CommerceWrite = "commerce.write";
-    public const string SettingsWrite = "settings.write";
-    public const string OrdersRead = "orders.read";
-    public const string OrdersWrite = "orders.write";
-    public const string OrderNotes = "orders.notes";
-    public const string ReturnsCreate = "returns.create";
-    public const string ReturnsWrite = "returns.write";
-    public const string CustomersRead = "customers.read";
-    public const string CustomersCredit = "customers.credit";
-    public const string ReportsRead = "reports.read";
-    public const string AuditRead = "audit.read";
-    public const string AdminsManage = "admins.manage";
+    public const string CatalogWrite = Permissions.CatalogWrite;
+    public const string MediaWrite = Permissions.MediaWrite;
+    public const string InventoryWrite = Permissions.InventoryWrite;
+    public const string ContentWrite = Permissions.ContentWrite;
+    public const string CommerceWrite = Permissions.CommerceWrite;
+    public const string SettingsWrite = Permissions.SettingsWrite;
+    public const string OrdersRead = Permissions.OrdersRead;
+    public const string OrdersWrite = Permissions.OrdersWrite;
+    public const string OrderNotes = Permissions.OrderNotes;
+    public const string ReturnsCreate = Permissions.ReturnsCreate;
+    public const string ReturnsWrite = Permissions.ReturnsWrite;
+    public const string CustomersRead = Permissions.CustomersRead;
+    public const string CustomersCredit = Permissions.CustomersCredit;
+    public const string ReportsRead = Permissions.ReportsRead;
+    public const string AuditRead = Permissions.AuditRead;
+    public const string AdminsManage = Permissions.AdminsManage;
 
-    public static readonly IReadOnlyList<string> All =
-    [
-        CatalogWrite, MediaWrite, InventoryWrite, ContentWrite, CommerceWrite, SettingsWrite, OrdersRead, OrdersWrite, OrderNotes,
-        ReturnsCreate, ReturnsWrite, CustomersRead, CustomersCredit, ReportsRead, AuditRead, AdminsManage,
-    ];
+    public static readonly IReadOnlyList<string> All = Permissions.All;
 
     private static readonly Dictionary<AdminRole, IReadOnlySet<string>> ByRole = new()
     {
@@ -49,5 +45,6 @@ public static class AdminPermissions
 
     public static IReadOnlySet<string> For(AdminRole role) => ByRole[role];
 
-    public static bool Has(AdminRole role, string permission) => ByRole[role].Contains(permission);
+    /// <summary>True when the role holds the permission. <see cref="Permissions.AnyAdmin"/> is held by every role.</summary>
+    public static bool Has(AdminRole role, string permission) => permission == Permissions.AnyAdmin || ByRole[role].Contains(permission);
 }
