@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Modules\Inventory\StyleStore.Inventory\StyleStore.Inventory.csproj" />
     <ProjectReference Include="..\Modules\Platform\StyleStore.Platform\StyleStore.Platform.csproj" />
+    <ProjectReference Include="..\Modules\Identity\StyleStore.Identity\StyleStore.Identity.csproj" />
   </ItemGroup>
 </Project>

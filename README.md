@@ -101,6 +101,7 @@ src/
   Modules/Catalog/           Catalog tables and (from M1) the public catalog API
   Modules/Inventory/         inventory schema: stock, reservations, movements
   Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log
+  Modules/Identity/          identity schema: customers, OTP requests, sessions (sign-in arrives over M2)
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
   Shared/StyleStore.Web/            Problem details with stable codes, public rate limit, response caching and ETags

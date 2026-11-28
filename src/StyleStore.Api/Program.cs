@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using StyleStore.Api.Seeding;
 using StyleStore.Catalog;
+using StyleStore.Identity;
 using StyleStore.Inventory;
 using StyleStore.Persistence;
 using StyleStore.Platform;
@@ -41,6 +42,7 @@ builder.Services.AddPersistence();
 builder.Services.AddCatalog();
 builder.Services.AddInventory();
 builder.Services.AddPlatform();
+builder.Services.AddIdentity();
 
 var app = builder.Build();
 

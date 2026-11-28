@@ -113,7 +113,7 @@ public class CatalogSchemaTests(PostgresFixture db)
               FROM pg_constraint c
               JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
              WHERE c.contype = 'f'
-               AND c.connamespace IN ('catalog'::regnamespace, 'inventory'::regnamespace, 'platform'::regnamespace)
+               AND c.connamespace IN ('catalog'::regnamespace, 'inventory'::regnamespace, 'platform'::regnamespace, 'identity'::regnamespace)
                AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])
              ORDER BY 1
             """,
