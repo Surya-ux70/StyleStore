@@ -7,18 +7,33 @@ namespace StyleStore.IntegrationTests;
 [Collection(PostgresCollection.Name)]
 public class StartupValidationTests(PostgresFixture db)
 {
-    private static string AllMessages(Exception? ex)
+    /// <summary>Every message, including all inner exceptions of an AggregateException.</summary>
+    private static string AllMessages(Exception? ex) => ex?.ToString() ?? "";
+
+    /// <summary>
+    /// Starts the API with the settings and returns why it refused, or null if it started. When Program.cs fails to start,
+    /// WebApplicationFactory sometimes surfaces an ObjectDisposedException from the half-built host instead of the real
+    /// error (a timing race seen on CI); such a start is simply tried again.
+    /// </summary>
+    private Exception? StartWith(string environment, params (string Key, string? Value)[] settings)
     {
-        var text = new System.Text.StringBuilder();
-        for (; ex is not null; ex = ex.InnerException)
+        Exception? failure = null;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            text.AppendLine(ex.Message);
+            failure = StartOnce(environment, settings);
+            if (failure is null || !IsOnlyDisposalRace(failure))
+            {
+                return failure;
+            }
         }
 
-        return text.ToString();
+        return failure;
     }
 
-    private Exception? StartWith(string environment, params (string Key, string? Value)[] settings)
+    private static bool IsOnlyDisposalRace(Exception failure) =>
+        failure is ObjectDisposedException && !AllMessages(failure).Contains("OptionsValidationException", StringComparison.Ordinal);
+
+    private Exception? StartOnce(string environment, (string Key, string? Value)[] settings)
     {
         using var factory = new ApiFactory(db.ConnectionString).WithWebHostBuilder(b =>
         {
