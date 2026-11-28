@@ -11,9 +11,11 @@ The full design (HLD and LLD) and the milestone-by-milestone build plan live in 
 
 ## Status
 
-**M0 (project setup), M1 (database and catalog API) and M2 (authentication) are done.** Next is **M3: admin panel and photo upload** (see the build plan).
+**M0 (project setup), M1 (database and catalog API), M2 (authentication) and M3 (admin panel and photo upload) are done.** Next is **M4: the storefront** (see the build plan).
 
-M2 gives you: customer sign-in with mobile number and SMS code (sessions in the database, CSRF protection, profile), admin sign-in with password and an authenticator app (forced setup with recovery codes, lockout, new-device emails, password reset), the four admin roles with a permission on every admin endpoint, owner-only admin user management, an audit log that every admin write must fill, email sent by the worker, and the sign-in screens. Acceptance was checked on a fresh database: a customer signs in with a phone and code, an admin without two-factor reaches nothing until setup is done, and a Support user gets 403 on owner-only areas. Two checks wait for later milestones: "the bag survives sign-in" needs the cart (M5; the merge hook is in place), and "Support cannot edit a price" needs the product endpoints (M3; Support already lacks `catalog.write`).
+M3 gives you: the admin panel at `/admin` (sidebar by role, dashboard with low stock and failed jobs), products (list with bulk publish, four-tab editor with Markdown, the type's attribute form, colours, the colour x size matrix and preview), photo upload straight to storage with progress (three at a time) and the worker making AVIF and WebP sizes with NetVips, bulk photo upload by file name, bulk product and stock CSV import with a dry run, inventory with reasons and thresholds, categories (drag-and-drop tree), collections (hand-picked or by rules), brands, size charts and product types, the homepage and campaign page builder with schedules and preview, the menu and offer strip editor, the media library, admin users and the audit log. Behind it: a background job queue with retries, recurring jobs and storefront revalidation, and the Content module (`content.pages`). Acceptance was checked on a fresh database with the real API and worker: "Oxford Shirt" in Navy and White, S-XXL, with 6 photos per colour (all ready about 13 s after upload); published, it was in the listing after 16 s with card and hover images; a renamed PDF was rejected and shown as failed; a new hero banner showed on the home page about a second after publishing; and a Support user got 403 editing a price. The storefront pages themselves arrive in M4, so the "staging storefront" checks were made through the API the storefront will use.
+
+M2 gives you: customer sign-in with mobile number and SMS code (sessions in the database, CSRF protection, profile), admin sign-in with password and an authenticator app (forced setup with recovery codes, lockout, new-device emails, password reset), the four admin roles with a permission on every admin endpoint, owner-only admin user management, an audit log that every admin write must fill, email sent by the worker, and the sign-in screens. Acceptance was checked on a fresh database: a customer signs in with a phone and code, an admin without two-factor reaches nothing until setup is done, and a Support user gets 403 on owner-only areas. Two checks wait for later milestones: "the bag survives sign-in" needs the cart (M5; the merge hook is in place), and "Support cannot edit a price" was checked in M3.
 
 M1 gives you: the PostgreSQL schema (catalog, inventory, platform) with migrations, a seed command, the outbox worker that builds filter facets, and the public catalog API (listing, filters, facets, search with typo tolerance, product page, live availability, suggest, navigation) with caching, rate limiting and standard error responses. Acceptance was checked on a fresh database: the shirts, size M, black, cheapest-first query returns the right products in about 8 ms, facet counts match the listings, and searching "jens" finds jeans.
 
@@ -51,7 +53,7 @@ Check it works:
 - http://localhost:5080/api/v1/catalog/facets?category=shirts returns filter counts for the same filters
 - http://localhost:5080/api/v1/catalog/products/{slug} returns the product page data; /api/v1/catalog/products/{id}/availability returns live price and stock (`in_stock`, `low` with a `left` count, or `out`)
 - http://localhost:5080/api/v1/search/suggest?q=jea returns up to 8 product and category suggestions; http://localhost:5080/api/v1/content/navigation returns the menu (categories, then collections)
-- http://localhost:3000 shows the store placeholder, http://localhost:3000/admin the admin placeholder
+- http://localhost:3000 shows the store placeholder; http://localhost:3000/admin is the admin panel (create the first admin below)
 
 ## Checks (same as CI)
 
@@ -101,6 +103,12 @@ Under `/api/v1/admin/auth` (each POST needs the `X-CSRF-Token` header): `POST /l
 
 Public catalog reads (listing, facets, product page, suggest, navigation) are cached in the API for `Caching__PublicSeconds` (default 60; 0 turns it off) and sent with `Cache-Control: public, max-age=60, stale-while-revalidate=300` and an `ETag` (a matching `If-None-Match` gets a 304). Availability (live stock) and errors are never cached. When the worker rebuilds a product's facets it sends a PostgreSQL `NOTIFY catalog_changed`, and the API evicts everything cached under the `catalog` tag, so run the worker alongside the API. Public catalog GETs are limited to `RateLimit__PermitPerMinute` (default 120) per IP; the answer is a 429 problem with `Retry-After`. Every error is RFC 7807 problem details with a stable `code` (`VALIDATION_FAILED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, ...).
 
+### Photos and background jobs
+
+In Development photos are stored in a local folder (`Storage__Provider=Local`, default `stylestore-storage`, or `Storage__LocalRoot`): the browser uploads to `/api/v1/dev-storage/...` with a signed token and processed sizes are served at `/media/{key}`, both through the Next.js rewrite. In staging and production set the `R2__*` settings (`.env.example`): the browser uploads straight to R2 with a presigned URL and photos are served from `R2__MediaPublicBaseUrl`. The web image needs the same domain at build time (`NEXT_PUBLIC_MEDIA_BASE_URL`, see `web/.env.example`).
+
+The worker does the slow work through the job queue (`platform.jobs`): `ProcessImage` (AVIF and WebP sizes, at most two at once), `RebuildFacets`, `RefreshCollections` (rule collections; also hourly), `ContentSchedule` (scheduled blocks; every minute) and `RevalidatePages` (tells Next.js which pages to refresh; set `Revalidate__Url` and `Revalidate__Secret`). Failed jobs are retried with backoff; owners see them on the dashboard and through `GET /api/v1/admin/jobs` (retry with `POST /api/v1/admin/jobs/{id}/retry`). Run the worker whenever you upload photos or publish.
+
 ### Sample data
 
 ```bash
@@ -116,12 +124,14 @@ Creates 6 categories x 10 products (60), 2-4 colours each, letter, waist or UK s
 ```
 src/
   StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
-  StyleStore.Worker/         Background worker: heartbeat and the outbox dispatcher (filter facets, emails)
+  StyleStore.Worker/         Background worker: outbox dispatcher, job runner (photos, facets, revalidation, schedules)
   Modules/Notifications/     Email (Resend, or the log in development) sent from SendEmail outbox events
-  Modules/Catalog/           Catalog tables and (from M1) the public catalog API
+  Modules/Catalog/           Catalog tables, the public catalog API and the catalog admin API
   Modules/Inventory/         inventory schema: stock, reservations, movements
   Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log
-  Modules/Identity/          identity schema: customers, OTP requests, sessions (sign-in arrives over M2)
+  Modules/Identity/          identity schema: customers and admins, sign-in, sessions, roles
+  Modules/Imaging/           ProcessImage job: photo sizes with NetVips
+  Modules/Content/           content schema: page-builder pages, navigation and offers
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
   Shared/StyleStore.Web/            Problem details with stable codes, public rate limit, response caching and ETags

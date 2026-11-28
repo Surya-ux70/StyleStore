@@ -66,10 +66,11 @@ export async function uploadPhotos(files: File[], target: UploadTarget, onProgre
     const batch = progress.slice(start, start + PRESIGN_BATCH);
     let presigned: Presigned[];
     try {
-      presigned = await api<Presigned[]>("/api/v1/admin/media/presign", {
+      // The API answers {items: [...]}, one entry per file, in order.
+      ({ items: presigned } = await api<{ items: Presigned[] }>("/api/v1/admin/media/presign", {
         method: "POST",
         body: { ...target, files: batch.map((p) => ({ fileName: p.file.name, contentType: p.file.type, sizeBytes: p.file.size })) },
-      });
+      }));
     } catch (error) {
       const message = error instanceof ApiError ? firstMessage(error) : "Could not start the upload.";
       batch.forEach((p) => Object.assign(p, { error: message, done: true }));
@@ -101,7 +102,7 @@ export async function uploadPhotos(files: File[], target: UploadTarget, onProgre
 
     if (arrived.length > 0) {
       try {
-        await api<MediaState[]>("/api/v1/admin/media/complete", { method: "POST", body: { mediaIds: arrived.map((p) => p.mediaId) } });
+        await api<{ items: MediaState[] }>("/api/v1/admin/media/complete", { method: "POST", body: { mediaIds: arrived.map((p) => p.mediaId) } });
         arrived.forEach((p) => (p.done = true));
         uploaded.push(...arrived.map((p) => p.mediaId!));
       } catch (error) {

@@ -107,13 +107,16 @@ describe("uploadPhotos", () => {
     const files = [new File(["a"], "a.jpg", { type: "image/jpeg" }), new File(["b"], "b.png", { type: "image/png" })];
     fetchMock
       .mockResolvedValueOnce(json({ token: "csrf" }))
+      // The shapes the API really sends (AdminMediaEndpoints): {items: [...]} for both presign and complete.
       .mockResolvedValueOnce(
-        json([
-          { mediaId: "m1", uploadUrl: "/api/v1/dev-storage/t1", headers: { "Content-Type": "image/jpeg" }, expiresAt: "" },
-          { mediaId: "m2", uploadUrl: "/api/v1/dev-storage/broken", headers: { "Content-Type": "image/png" }, expiresAt: "" },
-        ]),
+        json({
+          items: [
+            { mediaId: "m1", uploadUrl: "/api/v1/dev-storage/t1", headers: { "Content-Type": "image/jpeg" }, expiresAt: "" },
+            { mediaId: "m2", uploadUrl: "/api/v1/dev-storage/broken", headers: { "Content-Type": "image/png" }, expiresAt: "" },
+          ],
+        }),
       )
-      .mockResolvedValueOnce(json([{ id: "m1", status: "processing" }]));
+      .mockResolvedValueOnce(json({ items: [{ id: "m1", status: "processing" }] }));
     const updates: UploadProgress[][] = [];
 
     const ids = await uploadPhotos(files, { purpose: "product", productId: "p1", colourId: "c1", kind: "packshot" }, (p) => updates.push(p));

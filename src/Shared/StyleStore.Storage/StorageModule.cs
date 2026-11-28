@@ -78,10 +78,21 @@ public static class StorageModule
             .WithMetadata(new CsrfExempt()) // the signed token is the authorisation, as with R2
             .DisableAntiforgery();
 
-        app.MapGet("/media/{**key}", (string key, LocalObjectStorage storage) =>
-            storage.Find(StorageBucket.Media, key) is { } file
-                ? Results.File(file.Path, file.ContentType)
-                : ApiProblems.NotFound("No such media"));
+        // Sends the Cache-Control the file was stored with (photos: one year, immutable), as R2 does in production.
+        app.MapGet("/media/{**key}", (string key, LocalObjectStorage storage, HttpResponse response) =>
+        {
+            if (storage.Find(StorageBucket.Media, key) is not { } file)
+            {
+                return ApiProblems.NotFound("No such media");
+            }
+
+            if (file.CacheControl is { } cacheControl)
+            {
+                response.Headers.CacheControl = cacheControl;
+            }
+
+            return Results.File(file.Path, file.ContentType);
+        });
         return app;
     }
 

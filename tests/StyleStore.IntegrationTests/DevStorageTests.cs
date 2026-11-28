@@ -64,6 +64,7 @@ public class DevStorageTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.OK, served.StatusCode);
         Assert.Equal("image/webp", served.Content.Headers.ContentType?.MediaType);
         Assert.Equal(new byte[] { 9, 9, 9 }, await served.Content.ReadAsByteArrayAsync());
+        Assert.Equal("public, max-age=31536000, immutable", served.Headers.CacheControl?.ToString()); // as stored, like R2
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/media/p/secret/original.jpg")).StatusCode); // originals are never public
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/media/..%2F..%2Fwindows%2Fwin.ini")).StatusCode);
