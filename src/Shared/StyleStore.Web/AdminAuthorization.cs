@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 
 namespace StyleStore.Web;
 
@@ -46,7 +47,7 @@ public static class AdminAuthorization
 
     /// <summary>
     /// Every /api/v1/admin endpoint declares what it needs: <c>.RequirePermission(Permissions.CatalogWrite)</c>. No admin
-    /// session gives 401; a session whose role lacks the permission gives 403.
+    /// session gives 401; a session whose role lacks the permission gives 403. Writes must record an audit row (<see cref="AuditGuard"/>).
     /// </summary>
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permission) where TBuilder : IEndpointConventionBuilder =>
         builder
@@ -54,5 +55,6 @@ public static class AdminAuthorization
                 .AddAuthenticationSchemes(Scheme)
                 .RequireAuthenticatedUser()
                 .AddRequirements(new PermissionRequirement(permission)))
-            .WithMetadata(new RequiredPermission(permission));
+            .WithMetadata(new RequiredPermission(permission))
+            .AddEndpointFilter(AuditGuard.InvokeAsync);
 }

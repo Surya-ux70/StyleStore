@@ -10,7 +10,10 @@ public sealed class EfAuditLog(CommerceDbContext db, IClock clock) : IAuditLog
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public void Record(string actor, string action, string entity, string? entityId, object? before = null, object? after = null) =>
+    public int RecordedCount { get; private set; }
+
+    public void Record(string actor, string action, string entity, string? entityId, object? before = null, object? after = null)
+    {
         db.Add(new AuditLogEntry
         {
             Actor = actor,
@@ -21,6 +24,8 @@ public sealed class EfAuditLog(CommerceDbContext db, IClock clock) : IAuditLog
             AfterJson = after is null ? null : JsonSerializer.Serialize(after, Json),
             CreatedAt = clock.UtcNow,
         });
+        RecordedCount++;
+    }
 }
 
 /// <summary>Adds outbox rows to the request's DbContext; they are written by the caller's SaveChanges.</summary>

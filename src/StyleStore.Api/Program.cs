@@ -89,6 +89,7 @@ app.MapGet("/api/health", (IClock clock) => Results.Ok(new
 
 app.MapCatalog();
 app.MapIdentity();
+app.MapPlatform();
 
 app.Run();
 

@@ -11,6 +11,9 @@ public interface IAuditLog
     /// <param name="action">Dotted verb, e.g. "admin.invited", "admin.role_changed".</param>
     /// <param name="before">Serialised to JSON; never pass secrets (passwords, hashes, tokens).</param>
     void Record(string actor, string action, string entity, string? entityId, object? before = null, object? after = null);
+
+    /// <summary>How many rows this instance (one per request) has recorded. Used to catch admin writes that forget to audit.</summary>
+    int RecordedCount { get; }
 }
 
 /// <summary>

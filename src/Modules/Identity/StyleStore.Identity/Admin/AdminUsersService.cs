@@ -132,10 +132,8 @@ public sealed class AdminUsersService(CommerceDbContext db, IClock clock, IAudit
         }
 
         var after = AdminUserSummary.From(admin);
-        if (before != after)
-        {
-            audit.Record(AdminAuthService.Actor(actorId), "admin.updated", "admin_user", admin.Id.ToString(), before, after);
-        }
+        // Recorded even when nothing changed: every admin write is audited (CLAUDE.md), and "tried, no change" is useful too.
+        audit.Record(AdminAuthService.Actor(actorId), "admin.updated", "admin_user", admin.Id.ToString(), before, after);
 
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
