@@ -23,8 +23,16 @@ public class StartupValidationTests(PostgresFixture db)
         using var factory = new ApiFactory(db.ConnectionString).WithWebHostBuilder(b =>
         {
             b.UseEnvironment(environment);
-            b.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))));
+            // Production also demands real object storage; give it valid R2 values so that only the
+            // setting under test can stop the start (the test's own settings come last and win).
+            var baseline = new Dictionary<string, string?>
+            {
+                ["Storage:Provider"] = "R2", ["R2:AccountId"] = "acct", ["R2:AccessKeyId"] = "key", ["R2:SecretAccessKey"] = "secret",
+                ["R2:OriginalsBucket"] = "originals", ["R2:MediaBucket"] = "media",
+            };
+            b.ConfigureAppConfiguration((_, config) => config
+                .AddInMemoryCollection(baseline)
+                .AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))));
         });
         return Record.Exception(() => factory.CreateClient().Dispose());
     }
@@ -88,5 +96,14 @@ public class StartupValidationTests(PostgresFixture db)
 
         Assert.NotNull(failure);
         Assert.Contains("Auth__TotpEncryptionKey", AllMessages(failure));
+    }
+
+    [Fact]
+    public void Production_with_the_local_photo_store_does_not_start()
+    {
+        var failure = StartWith("Production", ("Sms:Provider", "Msg91"), ("Sms:Msg91AuthKey", "k"), ("Sms:OtpTemplateId", "t"), ("Storage:Provider", "Local"));
+
+        Assert.NotNull(failure);
+        Assert.Contains("Storage:Provider=Local", AllMessages(failure));
     }
 }
