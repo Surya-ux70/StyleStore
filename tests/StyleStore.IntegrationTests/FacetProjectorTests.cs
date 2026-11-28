@@ -22,7 +22,7 @@ public class FacetProjectorTests
     {
         await using var h = await Harness.CreateAsync();
 
-        var handled = await h.Dispatcher.DrainAsync(default);
+        var handled = await h.ProcessAsync();
 
         Assert.Equal(60, handled);
         Assert.Equal(0, await h.Count("SELECT count(*) FROM platform.outbox_messages WHERE processed_at IS NULL"));
@@ -43,7 +43,7 @@ public class FacetProjectorTests
     public async Task In_stock_follows_on_hand_minus_reserved_and_matches_the_stock_table_for_every_variant()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
 
         Assert.Equal(0, await h.Count(
             """
@@ -60,7 +60,7 @@ public class FacetProjectorTests
     public async Task A_black_shirt_in_size_M_is_findable_through_the_facets()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
 
         // The LLD's matching rule: one in-stock variant satisfies size and colour together.
         var matches = await h.Count(
@@ -82,21 +82,21 @@ public class FacetProjectorTests
     public async Task A_stock_change_followed_by_a_new_event_flips_in_stock_and_rebuilding_twice_changes_nothing()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         var variantId = await h.ScalarAsync<Guid>(
             "SELECT variant_id FROM catalog.variant_facets WHERE in_stock AND key = 'size' LIMIT 1");
         var productId = await h.ScalarAsync<Guid>("SELECT product_id FROM catalog.variants WHERE id = @v", ("v", variantId));
 
         await h.Exec("UPDATE inventory.stock SET on_hand = 0, reserved = 0 WHERE variant_id = @v", ("v", variantId));
         await h.QueueProductChanged(productId);
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         var afterFirst = await h.Fingerprint(productId);
 
         Assert.False(await h.ScalarAsync<bool>(
             "SELECT bool_and(in_stock) FROM catalog.variant_facets WHERE variant_id = @v", ("v", variantId)));
 
         await h.QueueProductChanged(productId);
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         Assert.Equal(afterFirst, await h.Fingerprint(productId));
     }
 
@@ -104,18 +104,18 @@ public class FacetProjectorTests
     public async Task Inactive_variants_get_no_facets_and_an_event_for_a_missing_product_is_not_an_error()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         var variantId = await h.ScalarAsync<Guid>("SELECT id FROM catalog.variants LIMIT 1");
         var productId = await h.ScalarAsync<Guid>("SELECT product_id FROM catalog.variants WHERE id = @v", ("v", variantId));
 
         await h.Exec("UPDATE catalog.variants SET is_active = false WHERE id = @v", ("v", variantId));
         await h.QueueProductChanged(productId);
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         Assert.Equal(0, await h.Count("SELECT count(*) FROM catalog.variant_facets WHERE variant_id = '" + variantId + "'"));
 
         var ghost = Guid.NewGuid();
         await h.QueueProductChanged(ghost);
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
         Assert.Equal(0, await h.Count("SELECT count(*) FROM platform.outbox_messages WHERE processed_at IS NULL"));
         Assert.Equal(0, await h.Count("SELECT count(*) FROM catalog.variant_facets WHERE product_id = '" + ghost + "'"));
     }
@@ -129,7 +129,7 @@ public class FacetProjectorTests
             "INSERT INTO platform.outbox_messages (id, type, payload, occurred_at) VALUES (@id, 'ProductChanged', '{}'::jsonb, now())",
             ("id", bad));
 
-        await h.Dispatcher.DrainAsync(default);
+        await h.ProcessAsync();
 
         Assert.Equal(60, await h.Count("SELECT count(*) FROM platform.outbox_messages WHERE processed_at IS NOT NULL"));
         Assert.Equal(60, await h.Count("SELECT count(DISTINCT product_id) FROM catalog.variant_facets"));
@@ -152,7 +152,7 @@ public class FacetProjectorTests
         await h.Exec(
             "INSERT INTO platform.outbox_messages (id, type, payload, occurred_at) VALUES (gen_random_uuid(), 'SomethingNew', '{}'::jsonb, now())");
 
-        Assert.Equal(1, await h.Dispatcher.DrainAsync(default));
+        Assert.Equal(1, await h.ProcessAsync());
 
         var error = await h.ScalarAsync<string>("SELECT error FROM platform.outbox_messages");
         Assert.Contains("SomethingNew", error);
@@ -165,6 +165,7 @@ public class FacetProjectorTests
         await using var h = await Harness.CreateAsync();
 
         await Task.WhenAll(h.Dispatcher.DrainAsync(default), h.Dispatcher.DrainAsync(default));
+        await h.Runner.DrainAsync();
 
         Assert.Equal(0, await h.Count("SELECT count(*) FROM platform.outbox_messages WHERE processed_at IS NULL"));
         Assert.Equal(0, await h.Count("SELECT count(*) FROM platform.outbox_messages WHERE attempts <> 1"));
@@ -187,6 +188,16 @@ public class FacetProjectorTests
 
         public OutboxDispatcher Dispatcher => _services.GetRequiredService<OutboxDispatcher>();
 
+        public StyleStore.Platform.Jobs.JobRunner Runner => _services.GetRequiredService<StyleStore.Platform.Jobs.JobRunner>();
+
+        /// <summary>What the worker does: deliver outbox events (which queue jobs), then run the jobs. Returns the events handled.</summary>
+        public async Task<int> ProcessAsync()
+        {
+            var handled = await Dispatcher.DrainAsync(default);
+            await Runner.DrainAsync();
+            return handled;
+        }
+
         public static async Task<Harness> CreateAsync()
         {
             var database = await TempDatabase.CreateAsync();
@@ -197,7 +208,7 @@ public class FacetProjectorTests
             // Same wiring as src/StyleStore.Worker/Program.cs.
             var services = new ServiceCollection();
             services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = database.ConnectionString })
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = database.ConnectionString, ["Jobs:FacetDebounceSeconds"] = "0" })
                 .Build());
             services.AddLogging(b => b.SetMinimumLevel(LogLevel.None));
             services.AddSingleton<IClock, SystemClock>();
@@ -206,6 +217,7 @@ public class FacetProjectorTests
             services.AddInventory();
             services.AddPlatform();
             services.AddOutboxDispatcher();
+            services.AddJobRunner();
             return new Harness(database, services.BuildServiceProvider());
         }
 

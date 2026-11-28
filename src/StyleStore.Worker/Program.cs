@@ -34,9 +34,11 @@ builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
 builder.Services.AddOutboxDispatcher();
+builder.Services.AddJobRunner();
 builder.Services.AddNotifications();
 
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<OutboxDispatcherService>();
+builder.Services.AddHostedService<JobRunnerService>();
 
 builder.Build().Run();

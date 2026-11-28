@@ -27,6 +27,7 @@ public static class CatalogModule
         services.AddScoped<SearchSuggestions>();
         services.AddScoped<NavigationMenu>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
+        services.AddJobHandler<RebuildFacetsHandler>(RebuildFacetsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 4);
         return services;
     }
 

@@ -27,8 +27,9 @@ public sealed class ListingFixture : IAsyncLifetime
         Assert.Equal(0, code);
 
         _factory = new ApiFactory(_database.ConnectionString);
-        var withDispatcher = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddOutboxDispatcher()));
+        var withDispatcher = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddOutboxDispatcher().AddJobRunner()));
         await withDispatcher.Services.GetRequiredService<OutboxDispatcher>().DrainAsync(default);
+        await withDispatcher.Services.GetRequiredService<StyleStore.Platform.Jobs.JobRunner>().DrainAsync();
         Client = withDispatcher.CreateClient();
     }
 

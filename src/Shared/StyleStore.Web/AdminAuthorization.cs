@@ -23,6 +23,7 @@ public static class Permissions
     public const string ReportsRead = "reports.read";
     public const string AuditRead = "audit.read";
     public const string AdminsManage = "admins.manage";
+    public const string JobsManage = "jobs.manage";
 
     /// <summary>Any signed-in admin (the dashboard).</summary>
     public const string AnyAdmin = "admin";
@@ -30,7 +31,7 @@ public static class Permissions
     public static readonly IReadOnlyList<string> All =
     [
         CatalogWrite, MediaWrite, InventoryWrite, ContentWrite, CommerceWrite, SettingsWrite, OrdersRead, OrdersWrite, OrderNotes,
-        ReturnsCreate, ReturnsWrite, CustomersRead, CustomersCredit, ReportsRead, AuditRead, AdminsManage,
+        ReturnsCreate, ReturnsWrite, CustomersRead, CustomersCredit, ReportsRead, AuditRead, AdminsManage, JobsManage,
     ];
 }
 

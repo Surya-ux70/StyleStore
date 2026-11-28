@@ -99,7 +99,7 @@ public class CachingAndProblemsTests
         await api.Exec(
             "INSERT INTO platform.outbox_messages (id, type, payload, occurred_at) VALUES (gen_random_uuid(), 'ProductChanged', jsonb_build_object('productId', @p::text), now())",
             ("p", Guid.Parse(id)));
-        await api.Dispatcher.DrainAsync(default); // the handler rebuilds facets, then sends NOTIFY
+        await api.ProcessAsync(); // the outbox queues RebuildFacets; the job rebuilds facets, then sends NOTIFY
 
         var title = await Eventually(async () => (await FirstItem(api, path)).Title, t => t == "Fresh After Eviction");
         Assert.Equal("Fresh After Eviction", title);
@@ -300,6 +300,13 @@ public class CachingAndProblemsTests
 
         public OutboxDispatcher Dispatcher => _host.Services.GetRequiredService<OutboxDispatcher>();
 
+        /// <summary>What the worker does: deliver outbox events (which queue jobs), then run the jobs.</summary>
+        public async Task ProcessAsync()
+        {
+            await Dispatcher.DrainAsync(default);
+            await _host.Services.GetRequiredService<StyleStore.Platform.Jobs.JobRunner>().DrainAsync();
+        }
+
         public static async Task<CachedApi> CreateAsync(int? permitPerMinute = null)
         {
             var database = await TempDatabase.CreateAsync();
@@ -308,9 +315,9 @@ public class CachingAndProblemsTests
             Assert.Equal(0, code);
 
             var factory = new ApiFactory(database.ConnectionString, cacheSeconds: 60, permitPerMinute: permitPerMinute);
-            var host = new WebApplicationFactoryHandle(factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddOutboxDispatcher())));
+            var host = new WebApplicationFactoryHandle(factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddOutboxDispatcher().AddJobRunner())));
             var api = new CachedApi(database, factory, host);
-            await api.Dispatcher.DrainAsync(default);
+            await api.ProcessAsync();
             await api.WaitForListenerAsync();
             return api;
         }
