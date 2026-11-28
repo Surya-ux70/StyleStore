@@ -26,11 +26,12 @@ public static class PlatformModule
         return services;
     }
 
-    /// <summary>Platform endpoints in the API: the owner's audit log and background jobs.</summary>
+    /// <summary>Platform endpoints in the API: the dashboard, the owner's audit log and background jobs.</summary>
     public static IEndpointRouteBuilder MapPlatform(this IEndpointRouteBuilder app)
     {
         AuditLogEndpoints.Map(app.MapGroup("/api/v1/admin/audit-log").RequireRateLimiting(PublicRateLimiting.PolicyName));
         JobsEndpoints.Map(app.MapGroup("/api/v1/admin/jobs").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        DashboardEndpoints.Map(app.MapGroup("/api/v1/admin/dashboard").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 
