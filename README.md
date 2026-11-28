@@ -80,14 +80,14 @@ dotnet run --project src/StyleStore.Api -- seed --reset          # wipes catalog
 dotnet run --project src/StyleStore.Api -- seed --seed 42        # different (but reproducible) random data
 ```
 
-Creates 6 categories x 10 products (60), 2-4 colours each, letter, waist or UK shoe sizes, random stock (about 12% out of stock, 18% low), placeholder image keys, 3 collections, one size chart per category, valid EAN-13 barcodes and a `ProductChanged` outbox event per product (the FacetProjector turns those into filter facets). The same random seed always gives the same catalog. It never runs in Production (or when `ASPNETCORE_ENVIRONMENT` is unset) and does nothing if products already exist unless you pass `--reset`.
+Creates 6 categories x 10 products (60), 2-4 colours each, letter, waist or UK shoe sizes, random stock (about 12% out of stock, 18% low), placeholder image keys, 3 collections, one size chart per category, valid EAN-13 barcodes and a `ProductChanged` outbox event per product (the worker's outbox dispatcher runs the FacetProjector for each one, so start the worker after seeding to build the filter facets). The same random seed always gives the same catalog. It never runs in Production (or when `ASPNETCORE_ENVIRONMENT` is unset) and does nothing if products already exist unless you pass `--reset`.
 
 ## Repository layout
 
 ```
 src/
   StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
-  StyleStore.Worker/         Background worker (heartbeat now; job loop in M1)
+  StyleStore.Worker/         Background worker: heartbeat and the outbox dispatcher (turns ProductChanged events into filter facets)
   Modules/Catalog/           Catalog tables and (from M1) the public catalog API
   Modules/Inventory/         inventory schema: stock, reservations, movements
   Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log

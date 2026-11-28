@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
+    <ProjectReference Include="..\Modules\Catalog\StyleStore.Catalog\StyleStore.Catalog.csproj" />
+    <ProjectReference Include="..\Modules\Inventory\StyleStore.Inventory\StyleStore.Inventory.csproj" />
+    <ProjectReference Include="..\Modules\Platform\StyleStore.Platform\StyleStore.Platform.csproj" />
+    <ProjectReference Include="..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
   </ItemGroup>
 </Project>

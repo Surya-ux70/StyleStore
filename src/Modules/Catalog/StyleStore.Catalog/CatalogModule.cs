@@ -17,6 +17,8 @@ public static class CatalogModule
     public static IServiceCollection AddCatalog(this IServiceCollection services)
     {
         services.AddSingleton<IModelContribution, CatalogModelContribution>();
+        services.AddScoped<FacetProjector>();
+        services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         return services;
     }
 
