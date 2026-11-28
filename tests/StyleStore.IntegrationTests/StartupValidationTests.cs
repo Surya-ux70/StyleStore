@@ -77,4 +77,16 @@ public class StartupValidationTests(PostgresFixture db)
 
         Assert.Null(failure);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not base64 at all")]
+    [InlineData("c2hvcnQ=")] // valid base64, but 5 bytes
+    public void A_missing_or_wrong_size_TOTP_encryption_key_stops_the_API_from_starting(string key)
+    {
+        var failure = StartWith("Testing", ("Auth:TotpEncryptionKey", key));
+
+        Assert.NotNull(failure);
+        Assert.Contains("Auth__TotpEncryptionKey", AllMessages(failure));
+    }
 }

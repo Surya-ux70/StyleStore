@@ -21,11 +21,21 @@ public sealed class SessionCookies(IOptions<AuthOptions> options, IHostEnvironme
     public void SetCsrf(HttpResponse response, string token) =>
         response.Cookies.Append(AuthConstants.CsrfCookie, token, Options(null));
 
-    private CookieOptions Options(TimeSpan? lifetime) => new()
+    /// <summary>The admin cookie is SameSite=Strict: the admin is only ever used from its own pages.</summary>
+    public void SetAdmin(HttpResponse response, string token) =>
+        response.Cookies.Append(AuthConstants.AdminCookie, token, Options(AuthConstants.AdminSessionLifetime, SameSiteMode.Strict));
+
+    public void ClearAdmin(HttpResponse response) =>
+        response.Cookies.Delete(AuthConstants.AdminCookie, Options(null, SameSiteMode.Strict));
+
+    public void SetAdminDevice(HttpResponse response, string token) =>
+        response.Cookies.Append(AuthConstants.AdminDeviceCookie, token, Options(TimeSpan.FromDays(365), SameSiteMode.Strict));
+
+    private CookieOptions Options(TimeSpan? lifetime, SameSiteMode sameSite = SameSiteMode.Lax) => new()
     {
         HttpOnly = true,
         Secure = Secure,
-        SameSite = SameSiteMode.Lax,
+        SameSite = sameSite,
         Path = "/",
         IsEssential = true,
         MaxAge = lifetime,

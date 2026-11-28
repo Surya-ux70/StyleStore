@@ -11,6 +11,26 @@ public sealed class AuthOptions
 
     /// <summary>Whether cookies carry the Secure flag (Auth__CookieSecure). Unset means yes everywhere except Development and Testing.</summary>
     public bool? CookieSecure { get; set; }
+
+    /// <summary>
+    /// Base64 of 32 random bytes (Auth__TotpEncryptionKey): encrypts admins' authenticator secrets at rest. Generate with
+    /// `openssl rand -base64 32`. Changing it makes every admin set up two-factor sign-in again.
+    /// </summary>
+    public string TotpEncryptionKey { get; set; } = "";
+
+    /// <summary>The decoded <see cref="TotpEncryptionKey"/>, or null when it is not 32 bytes of base64.</summary>
+    public byte[]? TotpKeyBytes()
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(TotpEncryptionKey);
+            return bytes.Length == 32 ? bytes : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>Configuration section "Sms": which provider sends text messages and how to reach it.</summary>

@@ -17,6 +17,10 @@ namespace StyleStore.Web;
 public static class PublicRateLimiting
 {
     public const string PolicyName = "public-catalog";
+
+    /// <summary>Stricter limit for admin sign-in (RateLimit:AuthPermitPerMinute, default 20 per IP per minute).</summary>
+    public const string AuthPolicyName = "auth";
+    public const int DefaultAuthPermitPerMinute = 20;
     public const int DefaultPermitPerMinute = 120;
 
     public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
@@ -30,6 +34,11 @@ public static class PublicRateLimiting
             options.AddPolicy(PolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = permit, Window = TimeSpan.FromMinutes(1) }));
+
+            var authPermit = config.GetValue("RateLimit:AuthPermitPerMinute", DefaultAuthPermitPerMinute);
+            options.AddPolicy(AuthPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermit, Window = TimeSpan.FromMinutes(1) }));
 
             options.OnRejected = async (rejected, cancellationToken) =>
             {

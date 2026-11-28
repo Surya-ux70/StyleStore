@@ -27,6 +27,8 @@ public sealed class ApiFactory(string connectionString, int cacheSeconds = 0, in
                 ["Auth:OtpHmacKey"] = "test-only-otp-key-0123456789-abcdefghijklmnopqrstuvwxyz",
                 ["Caching:PublicSeconds"] = cacheSeconds.ToString(CultureInfo.InvariantCulture),
                 ["RateLimit:PermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
+                ["RateLimit:AuthPermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
+                ["Auth:TotpEncryptionKey"] = "dGVzdC1vbmx5LXRvdHAta2V5LTAxMjM0NTY3ODlhYmM=",
             }));
     }
 }

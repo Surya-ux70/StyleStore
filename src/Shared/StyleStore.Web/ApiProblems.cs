@@ -21,6 +21,9 @@ public static class ApiErrorCodes
     public const string OtpInvalid = "OTP_INVALID";
     public const string OtpExpired = "OTP_EXPIRED";
     public const string OtpLocked = "OTP_LOCKED";
+
+    // Admin sign-in (not in the LLD list, which predates the admin API).
+    public const string AccountLocked = "ACCOUNT_LOCKED";
 }
 
 /// <summary>

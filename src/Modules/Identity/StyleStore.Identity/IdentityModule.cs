@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using StyleStore.Identity.Admin;
 using StyleStore.Identity.Auth;
 using StyleStore.Identity.Customers;
 using StyleStore.Identity.Endpoints;
@@ -12,6 +13,7 @@ using StyleStore.Identity.Otp;
 using StyleStore.Identity.Sms;
 using StyleStore.Persistence;
 using StyleStore.SharedKernel.Sms;
+using StyleStore.Web;
 
 namespace StyleStore.Identity;
 
@@ -35,6 +37,9 @@ public static class IdentityModule
             .Validate(
                 o => o.OtpHmacKey.Length >= AuthOptions.MinKeyLength,
                 $"Auth__OtpHmacKey must be set to at least {AuthOptions.MinKeyLength} characters (generate one with: openssl rand -base64 48).")
+            .Validate(
+                o => o.TotpKeyBytes() is not null,
+                "Auth__TotpEncryptionKey must be the base64 of exactly 32 bytes (generate one with: openssl rand -base64 32).")
             .ValidateOnStart();
 
         services.AddOptions<SmsOptions>().BindConfiguration(SmsOptions.Section).ValidateOnStart();
@@ -56,13 +61,18 @@ public static class IdentityModule
         services.AddScoped<CustomerSessions>();
         services.AddScoped<CustomerAccounts>();
         services.AddScoped<SignInService>();
+        services.AddScoped<AdminAuthService>();
+        services.AddScoped<AdminPasswordService>();
 
-        // Customers sign in with the ss_session cookie; admins get their own scheme and cookie (see the admin tasks).
+        // Customers sign in with ss_session, admins with ss_admin: two schemes, never interchangeable.
         services.AddAuthentication()
-            .AddScheme<AuthenticationSchemeOptions, CustomerSessionHandler>(AuthConstants.CustomerScheme, null);
-        services.AddAuthorization(options => options.AddPolicy(
-            AuthConstants.CustomerPolicy,
-            policy => policy.AddAuthenticationSchemes(AuthConstants.CustomerScheme).RequireAuthenticatedUser()));
+            .AddScheme<AuthenticationSchemeOptions, CustomerSessionHandler>(AuthConstants.CustomerScheme, null)
+            .AddScheme<AuthenticationSchemeOptions, AdminSessionHandler>(AuthConstants.AdminScheme, null);
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthConstants.CustomerPolicy, policy => policy.AddAuthenticationSchemes(AuthConstants.CustomerScheme).RequireAuthenticatedUser());
+            options.AddPolicy(AuthConstants.AdminPolicy, policy => policy.AddAuthenticationSchemes(AuthConstants.AdminScheme).RequireAuthenticatedUser());
+        });
         return services;
     }
 
@@ -76,8 +86,12 @@ public static class IdentityModule
 
     public static IEndpointRouteBuilder MapIdentity(this IEndpointRouteBuilder app)
     {
-        AuthEndpoints.Map(app.MapGroup("/api/v1/auth"));
-        MeEndpoints.Map(app.MapGroup("/api/v1/me").RequireAuthorization(AuthConstants.CustomerPolicy));
+        // Customers: the general public limit; the OTP rules add their own per-phone and per-IP limits.
+        AuthEndpoints.Map(app.MapGroup("/api/v1/auth").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        MeEndpoints.Map(app.MapGroup("/api/v1/me").RequireAuthorization(AuthConstants.CustomerPolicy).RequireRateLimiting(PublicRateLimiting.PolicyName));
+
+        // Admin sign-in: a stricter per-IP limit on top of the per-account lockout.
+        AdminAuthEndpoints.Map(app.MapGroup("/api/v1/admin/auth").RequireRateLimiting(PublicRateLimiting.AuthPolicyName));
         return app;
     }
 }

@@ -91,6 +91,10 @@ ADMIN_PASSWORD='at least 12 characters' dotnet run --project src/StyleStore.Api 
 
 Leave out `ADMIN_PASSWORD` to be asked for it (twice, hidden). The command migrates the database first and works in every environment. Two-factor sign-in is set up on the first login at `/admin`; every later admin is invited by an owner.
 
+### Admin sign-in
+
+Under `/api/v1/admin/auth` (each POST needs the `X-CSRF-Token` header): `POST /login {email, password}` returns `{challengeId, needsTotpSetup}`. On the first sign-in, `POST /totp/setup {challengeId}` returns the `otpauth://` link for the QR code, the secret and 10 recovery codes, and `POST /totp/confirm {challengeId, code}` switches two-factor on and signs in. After that, `POST /totp/verify {challengeId, code}` takes the authenticator code or a recovery code. The `ss_admin` cookie (HTTP-only, SameSite=Strict) lasts 8 hours, or 30 minutes without use. Five wrong passwords or codes lock the account for 15 minutes. `GET /me` returns the role and permissions; `POST /logout`; `POST /password/forgot` and `/password/reset` handle forgotten passwords (the link is emailed by the worker; with `Email__Provider=Console` it appears in the worker log). `Auth__TotpEncryptionKey` (base64 of 32 bytes) encrypts the authenticator secrets.
+
 ### Caching and rate limits
 
 Public catalog reads (listing, facets, product page, suggest, navigation) are cached in the API for `Caching__PublicSeconds` (default 60; 0 turns it off) and sent with `Cache-Control: public, max-age=60, stale-while-revalidate=300` and an `ETag` (a matching `If-None-Match` gets a 304). Availability (live stock) and errors are never cached. When the worker rebuilds a product's facets it sends a PostgreSQL `NOTIFY catalog_changed`, and the API evicts everything cached under the `catalog` tag, so run the worker alongside the API. Public catalog GETs are limited to `RateLimit__PermitPerMinute` (default 120) per IP; the answer is a 429 problem with `Retry-After`. Every error is RFC 7807 problem details with a stable `code` (`VALIDATION_FAILED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, ...).
