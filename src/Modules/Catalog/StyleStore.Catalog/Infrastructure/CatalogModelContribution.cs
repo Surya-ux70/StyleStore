@@ -158,5 +158,26 @@ public sealed class CatalogModelContribution : IModelContribution
             e.HasOne(x => x.Collection).WithMany().HasForeignKey(x => x.CollectionId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.NoAction);
         });
+
+        // Not in the LLD's table list: the "small synonyms table" the build plan asks for (M1, search).
+        modelBuilder.Entity<SearchSynonym>(e =>
+        {
+            e.ToTable("search_synonyms", Schema, t =>
+                t.HasCheckConstraint("ck_search_synonyms_form", "term = lower(term) AND synonym = lower(synonym) AND term <> synonym"));
+            e.HasKey(x => new { x.Term, x.Synonym });
+            e.HasIndex(x => x.Synonym);
+            e.HasData(
+                Pair("jeans", "denim"),
+                Pair("tee", "t-shirt"),
+                Pair("tee", "tshirt"),
+                Pair("pant", "trousers"),
+                Pair("pants", "trousers"),
+                Pair("trouser", "trousers"),
+                Pair("sneaker", "sneakers"),
+                Pair("shoe", "shoes"),
+                Pair("chino", "chinos"));
+        });
     }
+
+    private static SearchSynonym Pair(string term, string synonym) => new() { Term = term, Synonym = synonym };
 }

@@ -413,6 +413,75 @@ namespace StyleStore.Migrations.Migrations
                     b.ToTable("product_categories", "catalog");
                 });
 
+            modelBuilder.Entity("StyleStore.Catalog.Domain.SearchSynonym", b =>
+                {
+                    b.Property<string>("Term")
+                        .HasColumnType("text")
+                        .HasColumnName("term");
+
+                    b.Property<string>("Synonym")
+                        .HasColumnType("text")
+                        .HasColumnName("synonym");
+
+                    b.HasKey("Term", "Synonym")
+                        .HasName("pk_search_synonyms");
+
+                    b.HasIndex("Synonym")
+                        .HasDatabaseName("ix_search_synonyms_synonym");
+
+                    b.ToTable("search_synonyms", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_search_synonyms_form", "term = lower(term) AND synonym = lower(synonym) AND term <> synonym");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Term = "jeans",
+                            Synonym = "denim"
+                        },
+                        new
+                        {
+                            Term = "tee",
+                            Synonym = "t-shirt"
+                        },
+                        new
+                        {
+                            Term = "tee",
+                            Synonym = "tshirt"
+                        },
+                        new
+                        {
+                            Term = "pant",
+                            Synonym = "trousers"
+                        },
+                        new
+                        {
+                            Term = "pants",
+                            Synonym = "trousers"
+                        },
+                        new
+                        {
+                            Term = "trouser",
+                            Synonym = "trousers"
+                        },
+                        new
+                        {
+                            Term = "sneaker",
+                            Synonym = "sneakers"
+                        },
+                        new
+                        {
+                            Term = "shoe",
+                            Synonym = "shoes"
+                        },
+                        new
+                        {
+                            Term = "chino",
+                            Synonym = "chinos"
+                        });
+                });
+
             modelBuilder.Entity("StyleStore.Catalog.Domain.SizeChart", b =>
                 {
                     b.Property<Guid>("Id")
