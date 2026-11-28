@@ -27,8 +27,12 @@ public class StartupValidationTests(PostgresFixture db)
             // setting under test can stop the start (the test's own settings come last and win).
             var baseline = new Dictionary<string, string?>
             {
-                ["Storage:Provider"] = "R2", ["R2:AccountId"] = "acct", ["R2:AccessKeyId"] = "key", ["R2:SecretAccessKey"] = "secret",
-                ["R2:OriginalsBucket"] = "originals", ["R2:MediaBucket"] = "media",
+                ["Storage:Provider"] = "R2",
+                ["R2:AccountId"] = "acct",
+                ["R2:AccessKeyId"] = "key",
+                ["R2:SecretAccessKey"] = "secret",
+                ["R2:OriginalsBucket"] = "originals",
+                ["R2:MediaBucket"] = "media",
             };
             b.ConfigureAppConfiguration((_, config) => config
                 .AddInMemoryCollection(baseline)
