@@ -87,6 +87,32 @@ internal static class AdminProductEndpoints
             })
             .RequirePermission(Permissions.CatalogWrite);
 
+        // CSV in the request body (text/csv). dryRun defaults to true: nothing is created unless asked.
+        group.MapPost("/import", async (HttpRequest request, bool? dryRun, ClaimsPrincipal user, ProductImport import, CancellationToken ct) =>
+            {
+                const int MaxBytes = 2 * 1024 * 1024;
+                var tooBig = ApiProblems.Validation(new Dictionary<string, string[]> { ["file"] = ["The file is larger than 2 MB."] });
+                if (request.ContentLength is > MaxBytes)
+                {
+                    return tooBig;
+                }
+
+                using var reader = new StreamReader(request.Body, System.Text.Encoding.UTF8);
+                var buffer = new char[MaxBytes + 1];
+                var read = await reader.ReadBlockAsync(buffer, ct);
+                if (read > MaxBytes)
+                {
+                    return tooBig;
+                }
+
+                var result = await import.RunAsync(ActorId(user), new string(buffer, 0, read), dryRun ?? true, ct);
+                return result.Outcome == AdminOutcome.Ok
+                    ? Results.Ok(result.Value)
+                    : ApiProblems.Create(StatusCodes.Status400BadRequest, ApiErrorCodes.ValidationFailed, "The file cannot be imported",
+                        new Dictionary<string, object?> { ["errors"] = result.Errors, ["report"] = result.Value });
+            })
+            .RequirePermission(Permissions.CatalogWrite);
+
         group.MapPost("/{id:guid}/colours", async (Guid id, ColourInput? body, ClaimsPrincipal user, VariantMatrix matrix, CancellationToken ct) =>
                 ToResult(await matrix.AddColourAsync(ActorId(user), id, body, ct)))
             .RequirePermission(Permissions.CatalogWrite);

@@ -35,6 +35,7 @@ public static class CatalogModule
         services.AddScoped<BrandAdmin>();
         services.AddScoped<SizeChartAdmin>();
         services.AddScoped<ProductTypeAdmin>();
+        services.AddScoped<ProductImport>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         services.AddScoped<IOutboxHandler, CatalogStructureChangedHandler>();
         services.AddJobHandler<RebuildFacetsHandler>(RebuildFacetsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 4);

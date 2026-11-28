@@ -350,7 +350,7 @@ public sealed class ProductAdmin(CommerceDbContext db, NpgsqlDataSource dataSour
         }
     }
 
-    private static void Apply(Product product, CheckedProductDetails details)
+    internal static void Apply(Product product, CheckedProductDetails details)
     {
         product.Description = details.Description;
         product.BrandId = details.BrandId;
@@ -366,7 +366,7 @@ public sealed class ProductAdmin(CommerceDbContext db, NpgsqlDataSource dataSour
         }
     }
 
-    private static object Snapshot(Product p, Guid[] categoryIds) => new
+    internal static object Snapshot(Product p, Guid[] categoryIds) => new
     {
         p.Title,
         p.Slug,
