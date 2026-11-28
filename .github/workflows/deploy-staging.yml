@@ -29,7 +29,8 @@ jobs:
           TAG=${GITHUB_SHA::12}
           docker build -f src/StyleStore.Api/Dockerfile -t $IMAGE_PREFIX-api:$TAG -t $IMAGE_PREFIX-api:latest .
           docker build -f src/StyleStore.Worker/Dockerfile -t $IMAGE_PREFIX-worker:$TAG -t $IMAGE_PREFIX-worker:latest .
-          docker build -t $IMAGE_PREFIX-web:$TAG -t $IMAGE_PREFIX-web:latest web
+          # NEXT_PUBLIC_* values are compiled into the browser bundle, so they are build arguments, not runtime settings.
+          docker build --build-arg NEXT_PUBLIC_MEDIA_BASE_URL="${{ vars.MEDIA_BASE_URL }}" -t $IMAGE_PREFIX-web:$TAG -t $IMAGE_PREFIX-web:latest web
           docker push --all-tags $IMAGE_PREFIX-api
           docker push --all-tags $IMAGE_PREFIX-worker
           docker push --all-tags $IMAGE_PREFIX-web

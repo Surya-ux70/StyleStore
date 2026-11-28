@@ -215,6 +215,11 @@ public class AdminProductsApiTests(PostgresFixture db)
         Assert.Equal(ids[0], bySku.GetProperty("items")[0].GetProperty("id").GetGuid());
         Assert.Equal(129900, bySku.GetProperty("items")[0].GetProperty("priceFrom").GetInt64());
 
+        // The exact slug finds the product too (bulk photo upload looks products up by the slug in the file name).
+        var slug = await TestDb.ScalarAsync<string>(db.ConnectionString, "SELECT slug FROM catalog.products WHERE id = @p", ("p", ids[1]));
+        var bySlug = await Ok(await browser.GetAsync($"{Products}?q={slug.ToUpperInvariant()}"));
+        Assert.Contains(bySlug.GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == ids[1]);
+
         var inStock = await Ok(await browser.GetAsync($"{Products}?q={marker}&stock=in"));
         Assert.Equal(1, inStock.GetProperty("total").GetInt64());
 

@@ -62,6 +62,7 @@ public sealed class ProductAdmin(CommerceDbContext db, NpgsqlDataSource dataSour
         var parameters = new
         {
             q = q is null ? null : q.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal),
+            slug = q?.ToLowerInvariant(),
             status = query.Status,
             categoryId = query.CategoryId,
             stock = query.Stock,
@@ -80,6 +81,7 @@ public sealed class ProductAdmin(CommerceDbContext db, NpgsqlDataSource dataSour
                      WHERE v.product_id = p.id) agg ON true
              WHERE (@status::text IS NULL OR p.status = @status)
                AND (@q::text IS NULL OR p.title ILIKE '%' || @q || '%'
+                    OR p.slug = @slug
                     OR EXISTS (SELECT 1 FROM catalog.variants v WHERE v.product_id = p.id AND v.sku ILIKE @q || '%'))
                AND (@categoryId::uuid IS NULL OR EXISTS (SELECT 1 FROM catalog.product_categories pc WHERE pc.product_id = p.id AND pc.category_id = @categoryId))
                AND (@stock::text IS NULL OR (@stock = 'in' AND agg.available > 0) OR (@stock = 'out' AND agg.available = 0) OR (@stock = 'low' AND coalesce(agg.any_low, false)))

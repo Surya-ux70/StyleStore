@@ -22,7 +22,7 @@ services:
     environment:
       API_INTERNAL_URL: http://api:8080
       NEXT_PUBLIC_SITE_URL: ${App__StoreBaseUrl}
-      NEXT_PUBLIC_MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}
+      # NEXT_PUBLIC_MEDIA_BASE_URL is compiled in at image build time (deploy-staging.yml --build-arg), not set here.
       REVALIDATE_SECRET: ${Revalidate__Secret:-}
     restart: unless-stopped
 

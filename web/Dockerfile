@@ -5,6 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 FROM node:22-alpine AS build
+# The R2 media domain (e.g. https://media.example.com); empty means /media, served by the API in development.
+ARG NEXT_PUBLIC_MEDIA_BASE_URL=
+ENV NEXT_PUBLIC_MEDIA_BASE_URL=$NEXT_PUBLIC_MEDIA_BASE_URL
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

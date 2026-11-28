@@ -11,6 +11,8 @@ export type Problem = {
   errors?: Record<string, string[]>;
   retryAfterSeconds?: number;
   attemptsLeft?: number;
+  /** The whole problem body, for endpoint-specific extras (e.g. an import's "report"). */
+  body?: Record<string, unknown>;
 };
 
 export class ApiError extends Error {
@@ -67,6 +69,7 @@ async function readProblem(response: Response): Promise<Problem> {
       errors: body.errors,
       retryAfterSeconds: body.retryAfterSeconds ?? retryAfterHeader(response),
       attemptsLeft: body.attemptsLeft,
+      body: body as Record<string, unknown>,
     };
   } catch {
     return { status: response.status, code: "UNKNOWN", title: "Something went wrong", retryAfterSeconds: retryAfterHeader(response) };
@@ -82,13 +85,18 @@ function retryAfterHeader(response: Response): number | undefined {
  * Calls the API and returns the parsed JSON body (undefined for an empty body). A 403 FORBIDDEN on a state-changing request
  * is retried once with a fresh CSRF token, because the cookie may have been cleared; the request did not run the first time.
  */
-export async function api<T = unknown>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  options: { method?: Method; body?: unknown; raw?: { body: string; contentType: string } } = {},
+): Promise<T> {
   const method = options.method ?? "GET";
   const unsafe = method !== "GET";
 
   for (let attempt = 0; ; attempt++) {
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (options.body !== undefined) {
+    if (options.raw) {
+      headers["Content-Type"] = options.raw.contentType;
+    } else if (options.body !== undefined) {
       headers["Content-Type"] = "application/json";
     }
 
@@ -99,7 +107,7 @@ export async function api<T = unknown>(path: string, options: { method?: Method;
     const response = await fetch(path, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.raw ? options.raw.body : options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: "include",
       cache: "no-store",
     });
