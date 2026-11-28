@@ -83,6 +83,14 @@ dotnet ef database update --project src/StyleStore.Migrations   # uses Connectio
 
 With `Sms__Provider=Console` (the default in `.env.example`) no real SMS is sent: the code is printed in the API log as `[DEV SMS] ... OTP=123456`. The flow, under `/api/v1/auth`: `GET /csrf` (returns a token and sets the `ss_csrf` cookie), then `POST /otp/request {"phone":"98765 43210"}` and `POST /otp/verify {"requestId":"...","code":"123456"}`, both with the token in an `X-CSRF-Token` header. Verify sets the `ss_session` cookie (HTTP-only, SameSite=Lax, 30 days, renewed on use) and returns the customer. `GET /me` and `PATCH /me` (name, email, savedSizes) need that cookie; `POST /logout` ends it. Every POST, PATCH and DELETE needs the CSRF header. Cookies are `Secure` except in Development; override with `Auth__CookieSecure`. In staging and production set `Sms__Provider=Msg91` with its key and DLT template, or the API refuses to start.
 
+### First admin
+
+```bash
+ADMIN_PASSWORD='at least 12 characters' dotnet run --project src/StyleStore.Api -- create-admin --email you@example.com --role Owner
+```
+
+Leave out `ADMIN_PASSWORD` to be asked for it (twice, hidden). The command migrates the database first and works in every environment. Two-factor sign-in is set up on the first login at `/admin`; every later admin is invited by an owner.
+
 ### Caching and rate limits
 
 Public catalog reads (listing, facets, product page, suggest, navigation) are cached in the API for `Caching__PublicSeconds` (default 60; 0 turns it off) and sent with `Cache-Control: public, max-age=60, stale-while-revalidate=300` and an `ETag` (a matching `If-None-Match` gets a 304). Availability (live stock) and errors are never cached. When the worker rebuilds a product's facets it sends a PostgreSQL `NOTIFY catalog_changed`, and the API evicts everything cached under the `catalog` tag, so run the worker alongside the API. Public catalog GETs are limited to `RateLimit__PermitPerMinute` (default 120) per IP; the answer is a 429 problem with `Retry-After`. Every error is RFC 7807 problem details with a stable `code` (`VALIDATION_FAILED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, ...).

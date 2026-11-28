@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using StyleStore.Persistence;
 using StyleStore.Platform.Infrastructure;
 using StyleStore.Platform.Outbox;
+using StyleStore.Platform.Services;
 
 namespace StyleStore.Platform;
 
@@ -10,6 +11,8 @@ public static class PlatformModule
     public static IServiceCollection AddPlatform(this IServiceCollection services)
     {
         services.AddSingleton<IModelContribution, PlatformModelContribution>();
+        services.AddScoped<IAuditLog, EfAuditLog>();
+        services.AddScoped<IOutbox, EfOutbox>();
         return services;
     }
 

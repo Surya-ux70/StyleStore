@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using StyleStore.Api.Admin;
 using StyleStore.Api.Seeding;
 using StyleStore.Catalog;
 using StyleStore.Identity;
@@ -13,6 +14,13 @@ using StyleStore.Web;
 if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") is null or "Development")
 {
     DotEnv.LoadNearest(Directory.GetCurrentDirectory());
+}
+
+// `-- create-admin ...` creates an admin and exits without starting the web host.
+if (await CreateAdminCommand.TryRunAsync(args) is { } adminExitCode)
+{
+    Environment.ExitCode = adminExitCode;
+    return;
 }
 
 // `-- seed ...` runs the seed command and exits without starting the web host.
