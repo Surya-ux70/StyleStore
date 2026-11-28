@@ -1,11 +1,15 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
 namespace StyleStore.IntegrationTests;
 
-/// <summary>Boots the real API in-process against the given PostgreSQL connection string.</summary>
-public sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+/// <summary>
+/// Boots the real API in-process against the given PostgreSQL connection string. Response caching is off unless
+/// asked for (<paramref name="cacheSeconds"/>), so tests that change data and read it back see the change at once.
+/// </summary>
+public sealed class ApiFactory(string connectionString, int cacheSeconds = 0, int? permitPerMinute = null) : WebApplicationFactory<Program>
 {
     static ApiFactory()
     {
@@ -20,6 +24,8 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = connectionString,
+                ["Caching:PublicSeconds"] = cacheSeconds.ToString(CultureInfo.InvariantCulture),
+                ["RateLimit:PermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
             }));
     }
 }

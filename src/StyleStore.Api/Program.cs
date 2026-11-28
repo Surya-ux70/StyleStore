@@ -1,12 +1,11 @@
 using System.Diagnostics;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using StyleStore.Api.Seeding;
 using StyleStore.Catalog;
 using StyleStore.Inventory;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.SharedKernel;
+using StyleStore.Web;
 
 // Local development only: load the repo's .env so `dotnet run` matches Docker Compose.
 // Real environment variables win, and nothing is loaded in Staging or Production.
@@ -31,21 +30,11 @@ builder.Logging.AddJsonConsole(o => o.IncludeScopes = true);
 var webOrigin = builder.Configuration["App:StoreBaseUrl"] ?? "http://localhost:3000";
 
 builder.Services.AddSingleton<IClock, SystemClock>();
-builder.Services.AddProblemDetails();
+builder.Services.AddApiProblems();
+builder.Services.AddPublicRateLimiting();
+builder.Services.AddPublicCaching();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(webOrigin).AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
-
-// Global limiter: RateLimit:PermitPerMinute (default 120) requests per minute per client IP. Stricter per-route limits come with auth (M2).
-builder.Services.AddRateLimiter(o => o.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
-builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
-{
-    // Read when the limiter is first built, so it reflects the final configuration (tests override it).
-    var permitPerMinute = config.GetValue("RateLimit:PermitPerMinute", 120);
-    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitPerMinute, Window = TimeSpan.FromMinutes(1) }));
-});
 
 // Order matters for the EF model: Inventory points at a Catalog entity, so AddCatalog comes first.
 builder.Services.AddPersistence();
@@ -75,6 +64,7 @@ app.Use(async (ctx, next) =>
 
 app.UseCors();
 app.UseRateLimiter();
+app.UsePublicCaching();
 
 // Liveness: never touches the database. Readiness (database check) is /api/health/ready.
 app.MapReadinessCheck();

@@ -6,6 +6,7 @@ using StyleStore.Catalog.Endpoints;
 using StyleStore.Catalog.Infrastructure;
 using StyleStore.Catalog.Queries;
 using StyleStore.Persistence;
+using StyleStore.Web;
 
 namespace StyleStore.Catalog;
 
@@ -31,11 +32,11 @@ public static class CatalogModule
 
     public static IEndpointRouteBuilder MapCatalog(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/catalog");
+        var group = app.MapGroup("/api/v1/catalog").RequireRateLimiting(PublicRateLimiting.PolicyName);
         group.MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
         CatalogEndpoints.Map(group);
-        SearchAndContentEndpoints.MapSearch(app.MapGroup("/api/v1/search"));
-        SearchAndContentEndpoints.MapContent(app.MapGroup("/api/v1/content"));
+        SearchAndContentEndpoints.MapSearch(app.MapGroup("/api/v1/search").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        SearchAndContentEndpoints.MapContent(app.MapGroup("/api/v1/content").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 }

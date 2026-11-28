@@ -1,0 +1,72 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace StyleStore.Web;
+
+/// <summary>Stable, machine-readable error codes (LLD section 6). Clients switch on these, never on the title.</summary>
+public static class ApiErrorCodes
+{
+    public const string ValidationFailed = "VALIDATION_FAILED";
+    public const string NotFound = "NOT_FOUND";
+    public const string Forbidden = "FORBIDDEN";
+    public const string RateLimited = "RATE_LIMITED";
+    public const string InternalError = "INTERNAL_ERROR";
+}
+
+/// <summary>
+/// Every error the API returns is RFC 7807 problem details with a <c>code</c> extension. Endpoints use the
+/// helpers here; <see cref="AddApiProblems"/> makes framework-generated errors (unknown route, unhandled
+/// exception, bad JSON) follow the same shape.
+/// </summary>
+public static class ApiProblems
+{
+    private const string TypeBase = "https://stylestore.local/errors/";
+
+    public static IResult Validation(IDictionary<string, string[]> errors, string title = "The request is not valid") =>
+        Results.Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: title,
+            type: TypeFor(ApiErrorCodes.ValidationFailed),
+            extensions: new Dictionary<string, object?> { ["code"] = ApiErrorCodes.ValidationFailed, ["errors"] = errors });
+
+    public static IResult NotFound(string title) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: title,
+            type: TypeFor(ApiErrorCodes.NotFound),
+            extensions: new Dictionary<string, object?> { ["code"] = ApiErrorCodes.NotFound });
+
+    public static string TypeFor(string code) => TypeBase + code.ToLowerInvariant().Replace('_', '-');
+
+    public static string? CodeFor(int status) => status switch
+    {
+        StatusCodes.Status400BadRequest => ApiErrorCodes.ValidationFailed,
+        StatusCodes.Status403Forbidden => ApiErrorCodes.Forbidden,
+        StatusCodes.Status404NotFound => ApiErrorCodes.NotFound,
+        StatusCodes.Status429TooManyRequests => ApiErrorCodes.RateLimited,
+        >= 500 => ApiErrorCodes.InternalError,
+        _ => null,
+    };
+
+    /// <summary>Registers problem details and gives every generated problem a <c>code</c> and a stable <c>type</c>.</summary>
+    public static IServiceCollection AddApiProblems(this IServiceCollection services) =>
+        services.AddProblemDetails(o => o.CustomizeProblemDetails = Customize);
+
+    private static void Customize(ProblemDetailsContext context)
+    {
+        var problem = context.ProblemDetails;
+        if (!problem.Extensions.ContainsKey("code") && problem.Status is { } status && CodeFor(status) is { } code)
+        {
+            problem.Extensions["code"] = code;
+            problem.Type = TypeFor(code);
+        }
+
+        // Server errors never explain themselves to the caller; the trace id is enough to find the log line.
+        if (problem.Status >= 500)
+        {
+            problem.Detail = null;
+            problem.Title = "Something went wrong";
+        }
+    }
+}

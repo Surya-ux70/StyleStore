@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StyleStore.Api.Seeding;
 using StyleStore.Platform;
@@ -28,12 +27,7 @@ public sealed class ListingFixture : IAsyncLifetime
         Assert.Equal(0, code);
 
         _factory = new ApiFactory(_database.ConnectionString);
-        var withDispatcher = _factory.WithWebHostBuilder(b =>
-        {
-            // The tests send far more than 120 requests a minute from one address.
-            b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimit:PermitPerMinute"] = "100000" }));
-            b.ConfigureServices(s => s.AddOutboxDispatcher());
-        });
+        var withDispatcher = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddOutboxDispatcher()));
         await withDispatcher.Services.GetRequiredService<OutboxDispatcher>().DrainAsync(default);
         Client = withDispatcher.CreateClient();
     }

@@ -7,4 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\StyleStore.Web\StyleStore.Web.csproj" />
+  </ItemGroup>
 </Project>

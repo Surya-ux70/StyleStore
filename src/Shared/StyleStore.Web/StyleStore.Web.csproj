@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\StyleStore.Persistence\StyleStore.Persistence.csproj" />
+  </ItemGroup>
+</Project>

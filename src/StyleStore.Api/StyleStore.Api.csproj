@@ -6,5 +6,6 @@
     <ProjectReference Include="..\StyleStore.Migrations\StyleStore.Migrations.csproj" />
     <ProjectReference Include="..\Modules\Inventory\StyleStore.Inventory\StyleStore.Inventory.csproj" />
     <ProjectReference Include="..\Modules\Platform\StyleStore.Platform\StyleStore.Platform.csproj" />
+    <ProjectReference Include="..\Shared\StyleStore.Web\StyleStore.Web.csproj" />
   </ItemGroup>
 </Project>

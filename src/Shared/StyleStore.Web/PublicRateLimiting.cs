@@ -1,0 +1,53 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace StyleStore.Web;
+
+/// <summary>
+/// The "public catalog GETs: 120 per minute per IP" rule from the LLD. Endpoints opt in with
+/// <c>.RequireRateLimiting(PublicRateLimiting.PolicyName)</c>; other groups get their own policies later.
+/// The limit is <c>RateLimit:PermitPerMinute</c> (default 120). Requests answered from the cache still count.
+/// </summary>
+public static class PublicRateLimiting
+{
+    public const string PolicyName = "public-catalog";
+    public const int DefaultPermitPerMinute = 120;
+
+    public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
+    {
+        services.AddRateLimiter(o => o.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
+
+        // Configured lazily so it sees the final configuration (environment, .env, test overrides).
+        services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((options, config) =>
+        {
+            var permit = config.GetValue("RateLimit:PermitPerMinute", DefaultPermitPerMinute);
+            options.AddPolicy(PolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = permit, Window = TimeSpan.FromMinutes(1) }));
+
+            options.OnRejected = async (rejected, cancellationToken) =>
+            {
+                var http = rejected.HttpContext;
+                if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    http.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+
+                http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await http.RequestServices.GetRequiredService<IProblemDetailsService>().TryWriteAsync(new ProblemDetailsContext
+                {
+                    HttpContext = http,
+                    ProblemDetails = new ProblemDetails { Status = StatusCodes.Status429TooManyRequests, Title = "Too many requests" },
+                });
+            };
+        });
+
+        return services;
+    }
+}

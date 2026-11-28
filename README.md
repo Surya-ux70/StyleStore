@@ -76,6 +76,10 @@ dotnet ef migrations add <Name> --project src/StyleStore.Migrations --output-dir
 dotnet ef database update --project src/StyleStore.Migrations   # uses ConnectionStrings__Default from .env
 ```
 
+### Caching and rate limits
+
+Public catalog reads (listing, facets, product page, suggest, navigation) are cached in the API for `Caching__PublicSeconds` (default 60; 0 turns it off) and sent with `Cache-Control: public, max-age=60, stale-while-revalidate=300` and an `ETag` (a matching `If-None-Match` gets a 304). Availability (live stock) and errors are never cached. When the worker rebuilds a product's facets it sends a PostgreSQL `NOTIFY catalog_changed`, and the API evicts everything cached under the `catalog` tag, so run the worker alongside the API. Public catalog GETs are limited to `RateLimit__PermitPerMinute` (default 120) per IP; the answer is a 429 problem with `Retry-After`. Every error is RFC 7807 problem details with a stable `code` (`VALIDATION_FAILED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, ...).
+
 ### Sample data
 
 ```bash
@@ -97,6 +101,7 @@ src/
   Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
+  Shared/StyleStore.Web/            Problem details with stable codes, public rate limit, response caching and ETags
   StyleStore.Migrations/            EF Core migrations and the design-time context factory
 tests/StyleStore.UnitTests/  xUnit tests
 web/                         Next.js storefront and /admin
