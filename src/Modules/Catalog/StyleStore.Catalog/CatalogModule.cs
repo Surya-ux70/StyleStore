@@ -26,7 +26,6 @@ public static class CatalogModule
         services.AddScoped<ProductListing>();
         services.AddScoped<ProductDetails>();
         services.AddScoped<SearchSuggestions>();
-        services.AddScoped<NavigationMenu>();
         services.AddScoped<ProductAdmin>();
         services.AddScoped<VariantMatrix>();
         services.AddScoped<MediaAdmin>();
@@ -49,8 +48,7 @@ public static class CatalogModule
         var group = app.MapGroup("/api/v1/catalog").RequireRateLimiting(PublicRateLimiting.PolicyName);
         group.MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
         CatalogEndpoints.Map(group);
-        SearchAndContentEndpoints.MapSearch(app.MapGroup("/api/v1/search").RequireRateLimiting(PublicRateLimiting.PolicyName));
-        SearchAndContentEndpoints.MapContent(app.MapGroup("/api/v1/content").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        SearchEndpoints.MapSearch(app.MapGroup("/api/v1/search").RequireRateLimiting(PublicRateLimiting.PolicyName));
 
         // Admin: every endpoint declares its permission.
         AdminProductEndpoints.Map(app.MapGroup("/api/v1/admin/products").RequireRateLimiting(PublicRateLimiting.PolicyName));

@@ -1,4 +1,5 @@
 using StyleStore.Catalog;
+using StyleStore.Content;
 using StyleStore.Identity;
 using StyleStore.Imaging;
 using StyleStore.Inventory;
@@ -35,6 +36,7 @@ builder.Services.AddCatalog();
 builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
+builder.Services.AddContent();
 builder.Services.AddOutboxDispatcher();
 builder.Services.AddJobRunner();
 builder.Services.AddNotifications();

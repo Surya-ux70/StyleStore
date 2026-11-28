@@ -107,6 +107,11 @@ public sealed class CollectionAdmin(CommerceDbContext db, CollectionMaterialiser
             return AdminResult<bool>.NotFound();
         }
 
+        if (await ContentReferences.PagesUsingAsync(db, id, cancellationToken) is { Count: > 0 } pages)
+        {
+            return AdminResult<bool>.Invalid("collection", $"Used on {ContentReferences.Describe(pages)}. Remove it there first.");
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Set<CollectionProduct>().Where(cp => cp.CollectionId == id).ExecuteDeleteAsync(cancellationToken);
         db.Remove(collection);

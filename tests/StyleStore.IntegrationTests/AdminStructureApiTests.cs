@@ -339,11 +339,11 @@ public class AdminStructureApiTests(PostgresFixture db)
         Assert.Equal(1, await TestDb.ScalarAsync<long>(db.ConnectionString, "SELECT count(*) FROM platform.jobs WHERE dedupe_key = 'collections:refresh' AND status = 'queued'"));
 
         var runner = api.Services.GetRequiredService<JobRunner>();
-        await TestDb.ExecAsync(db.ConnectionString, "DELETE FROM platform.jobs WHERE dedupe_key = 'recurring:RefreshCollections'");
-        Assert.Equal(1, await runner.EnqueueRecurringAsync());
-        Assert.Equal(0, await runner.EnqueueRecurringAsync()); // not due again for an hour
+        await TestDb.ExecAsync(db.ConnectionString, "DELETE FROM platform.jobs WHERE dedupe_key LIKE 'recurring:%'");
+        Assert.Equal(api.Services.GetServices<RecurringJob>().Count(), await runner.EnqueueRecurringAsync()); // RefreshCollections and ContentSchedule
+        Assert.Equal(0, await runner.EnqueueRecurringAsync()); // none due again yet
         Assert.Equal(1, await TestDb.ScalarAsync<long>(db.ConnectionString, "SELECT count(*) FROM platform.jobs WHERE dedupe_key = 'recurring:RefreshCollections' AND type = 'RefreshCollections'"));
-        await TestDb.ExecAsync(db.ConnectionString, "DELETE FROM platform.jobs WHERE dedupe_key IN ('recurring:RefreshCollections', 'collections:refresh')");
+        await TestDb.ExecAsync(db.ConnectionString, "DELETE FROM platform.jobs WHERE dedupe_key LIKE 'recurring:%' OR dedupe_key = 'collections:refresh'");
     }
 
     [Fact]

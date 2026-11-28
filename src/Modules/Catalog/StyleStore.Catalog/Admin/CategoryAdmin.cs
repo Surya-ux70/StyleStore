@@ -148,6 +148,11 @@ public sealed class CategoryAdmin(CommerceDbContext db, IOutbox outbox, IAuditLo
             return AdminResult<bool>.Invalid("category", $"The collection \"{usedBy.Title}\" uses this category in its rules. Change the collection first.");
         }
 
+        if (await ContentReferences.PagesUsingAsync(db, id, cancellationToken) is { Count: > 0 } pages)
+        {
+            return AdminResult<bool>.Invalid("category", $"Used on {ContentReferences.Describe(pages)}. Remove it there first.");
+        }
+
         db.Remove(category);
         audit.Record(ProductAdmin.Actor(actorId), "category.deleted", "category", id.ToString(), new { category.Name, category.Slug, category.ParentId });
         outbox.Enqueue(CatalogStructureChangedHandler.Type, new { what = "category" });
@@ -280,6 +285,37 @@ public static class CatalogSlugs
 
         var collection = await db.Set<Collection>().AsNoTracking().Where(c => c.Slug == slug && c.Id != exceptId).Select(c => c.Title).FirstOrDefaultAsync(cancellationToken);
         return collection is null ? null : $"the collection \"{collection}\"";
+    }
+}
+
+/// <summary>Where content (pages and the navigation menu) refers to catalog things, so they are not deleted from under it.</summary>
+public static class ContentReferences
+{
+    /// <summary>Keys of content pages (published or draft, including "navigation") that mention the id.</summary>
+    public static async Task<IReadOnlyList<string>> PagesUsingAsync(CommerceDbContext db, Guid id, CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        return [.. await db.Database.GetDbConnection().QueryAsync<string>(new CommandDefinition(
+            "SELECT key FROM content.pages WHERE strpos(blocks::text, @id) > 0 OR strpos(draft_blocks::text, @id) > 0 ORDER BY key",
+            new { id = id.ToString() }, db.Database.CurrentTransaction?.GetDbTransaction(), cancellationToken: cancellationToken))];
+    }
+
+    /// <summary>"the navigation menu" / "the pages home, diwali-sale".</summary>
+    public static string Describe(IReadOnlyList<string> keys)
+    {
+        var pages = keys.Where(k => k != "navigation").ToList();
+        var parts = new List<string>();
+        if (keys.Contains("navigation"))
+        {
+            parts.Add("the navigation menu");
+        }
+
+        if (pages.Count > 0)
+        {
+            parts.Add($"the page{(pages.Count > 1 ? "s" : "")} {string.Join(", ", pages)}");
+        }
+
+        return string.Join(" and ", parts);
     }
 }
 

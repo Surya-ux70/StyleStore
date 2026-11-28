@@ -810,6 +810,78 @@ namespace StyleStore.Migrations.Migrations
                     b.ToTable("variant_facets", "catalog");
                 });
 
+            modelBuilder.Entity("StyleStore.Content.Domain.Page", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("BlocksJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("blocks");
+
+                    b.Property<string>("DraftBlocksJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("draft_blocks")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<DateTimeOffset?>("NextChangeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_change_at");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasDefaultValue("")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Key")
+                        .HasName("pk_pages");
+
+                    b.HasIndex("NextChangeAt")
+                        .HasDatabaseName("ix_pages_next_change_at")
+                        .HasFilter("next_change_at IS NOT NULL");
+
+                    b.ToTable("pages", "content", t =>
+                        {
+                            t.HasCheckConstraint("ck_pages_key", "key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "home",
+                            BlocksJson = "[]",
+                            DraftBlocksJson = "[]",
+                            Title = "Home",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Key = "navigation",
+                            BlocksJson = "{}",
+                            DraftBlocksJson = "{}",
+                            Title = "Navigation",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
+                });
+
             modelBuilder.Entity("StyleStore.Identity.Domain.AdminDevice", b =>
                 {
                     b.Property<Guid>("Id")
