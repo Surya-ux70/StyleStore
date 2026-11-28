@@ -44,6 +44,7 @@ public sealed class CatalogModelContribution : IModelContribution
             e.Property(x => x.Status)
                 .HasConversion(new LowerCaseEnumConverter<ProductStatus>())
                 .HasDefaultValue(ProductStatus.Draft);
+            e.Property(x => x.SalesCount).HasDefaultValue(0);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
 

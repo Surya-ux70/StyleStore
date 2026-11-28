@@ -72,6 +72,16 @@ dotnet ef migrations add <Name> --project src/StyleStore.Migrations --output-dir
 dotnet ef database update --project src/StyleStore.Migrations   # uses ConnectionStrings__Default from .env
 ```
 
+### Sample data
+
+```bash
+dotnet run --project src/StyleStore.Api -- seed                  # migrates, then seeds an empty catalog
+dotnet run --project src/StyleStore.Api -- seed --reset          # wipes catalog, inventory and outbox data, then re-seeds
+dotnet run --project src/StyleStore.Api -- seed --seed 42        # different (but reproducible) random data
+```
+
+Creates 6 categories x 10 products (60), 2-4 colours each, letter, waist or UK shoe sizes, random stock (about 12% out of stock, 18% low), placeholder image keys, 3 collections, one size chart per category, valid EAN-13 barcodes and a `ProductChanged` outbox event per product (the FacetProjector turns those into filter facets). The same random seed always gives the same catalog. It never runs in Production (or when `ASPNETCORE_ENVIRONMENT` is unset) and does nothing if products already exist unless you pass `--reset`.
+
 ## Repository layout
 
 ```

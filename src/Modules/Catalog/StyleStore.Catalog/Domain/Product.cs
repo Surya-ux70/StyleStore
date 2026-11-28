@@ -37,6 +37,9 @@ public sealed class Product
 
     public string? SeoDescription { get; set; }
 
+    /// <summary>Units sold, used by the "popular" sort. Orders increment it from M5; the seed fills it with sample values.</summary>
+    public int SalesCount { get; set; }
+
     /// <summary>Set by the database default (now()).</summary>
     public DateTimeOffset CreatedAt { get; set; }
 

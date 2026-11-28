@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
+using StyleStore.Api.Seeding;
 using StyleStore.Catalog;
 using StyleStore.Inventory;
 using StyleStore.Persistence;
@@ -11,6 +12,13 @@ using StyleStore.SharedKernel;
 if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") is null or "Development")
 {
     DotEnv.LoadNearest(Directory.GetCurrentDirectory());
+}
+
+// `-- seed ...` runs the seed command and exits without starting the web host.
+if (await SeedCommand.TryRunAsync(args) is { } seedExitCode)
+{
+    Environment.ExitCode = seedExitCode;
+    return;
 }
 
 var builder = WebApplication.CreateBuilder(args);
