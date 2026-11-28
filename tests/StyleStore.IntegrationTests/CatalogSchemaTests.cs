@@ -9,7 +9,7 @@ public class CatalogSchemaTests(PostgresFixture db)
     private static readonly string[] ExpectedTables =
     [
         "brands", "categories", "collection_products", "collections", "colours", "media",
-        "product_categories", "products", "search_synonyms", "size_charts", "variant_facets", "variants",
+        "product_categories", "product_types", "products", "search_synonyms", "size_charts", "variant_facets", "variants",
     ];
 
     [Fact]

@@ -60,6 +60,9 @@ public sealed class CatalogModelContribution : IModelContribution
             e.HasIndex("SearchVector").HasMethod("gin").HasDatabaseName("ix_products_search");
             e.HasIndex(x => x.Title).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_products_title_trgm");
 
+            e.Property(x => x.Tags).HasDefaultValueSql("'{}'::text[]");
+            e.HasIndex(x => x.Tags).HasMethod("gin");
+            e.HasOne<ProductType>().WithMany().HasForeignKey(x => x.ProductType).HasPrincipalKey(t => t.Slug).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Brand).WithMany().HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.SizeChart).WithMany().HasForeignKey(x => x.SizeChartId).OnDelete(DeleteBehavior.NoAction);
         });
@@ -107,7 +110,10 @@ public sealed class CatalogModelContribution : IModelContribution
             e.ToTable("media", Schema, t =>
             {
                 t.HasCheckConstraint("ck_media_kind", "kind IN ('packshot','model','detail','lookbook')");
-                t.HasCheckConstraint("ck_media_status", "status IN ('uploading','processing','ready','failed')");
+                t.HasCheckConstraint("ck_media_status", "status IN ('uploading','processing','ready','failed','deleted')");
+                t.HasCheckConstraint("ck_media_purpose", "purpose IN ('product','banner','look','article')");
+                t.HasCheckConstraint("ck_media_product", "purpose <> 'product' OR product_id IS NOT NULL");
+                t.HasCheckConstraint("ck_media_crop", "crop IS NULL OR crop IN ('desktop','mobile')");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -115,10 +121,19 @@ public sealed class CatalogModelContribution : IModelContribution
             e.Property(x => x.Status)
                 .HasConversion(new LowerCaseEnumConverter<MediaStatus>())
                 .HasDefaultValue(MediaStatus.Uploading);
+            e.Property(x => x.Purpose)
+                .HasConversion(new LowerCaseEnumConverter<MediaPurpose>())
+                .HasDefaultValue(MediaPurpose.Product);
+            e.Property(x => x.Crop).HasConversion(new LowerCaseEnumConverter<BannerCrop>());
             e.Property(x => x.VariantKeysJson)
                 .HasColumnName("variant_keys").HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb");
             e.Property(x => x.Alt).HasDefaultValue("");
             e.Property(x => x.SortOrder).HasDefaultValue(0);
+            e.Property(x => x.FailureReason).HasMaxLength(500);
+            e.Property(x => x.FileName).HasMaxLength(255);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.HasIndex(x => new { x.Purpose, x.Status });
             e.HasOne(x => x.Product).WithMany(p => p.Media).HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Colour).WithMany().HasForeignKey(x => x.ColourId).OnDelete(DeleteBehavior.NoAction);
         });
@@ -157,6 +172,22 @@ public sealed class CatalogModelContribution : IModelContribution
             e.HasKey(x => new { x.CollectionId, x.ProductId });
             e.HasOne(x => x.Collection).WithMany().HasForeignKey(x => x.CollectionId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // Not in the LLD's table list: the admin's product types (build plan 7.2, admin API "product-types").
+        modelBuilder.Entity<ProductType>(e =>
+        {
+            e.ToTable("product_types", Schema, t => t.HasCheckConstraint("ck_product_types_slug", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Slug).HasMaxLength(50);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.AttributeSchemaJson).HasColumnName("attribute_schema").HasColumnType("jsonb").HasDefaultValueSql("'{\"fields\":[]}'::jsonb");
+            e.Property(x => x.Sizes).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.HsnCode).HasMaxLength(10).HasDefaultValue("");
+            e.Property(x => x.SortOrder).HasDefaultValue(0);
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasData(ProductTypeSeed.All);
         });
 
         // Not in the LLD's table list: the "small synonyms table" the build plan asks for (M1, search).

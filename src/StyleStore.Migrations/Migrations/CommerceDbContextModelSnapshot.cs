@@ -211,6 +211,31 @@ namespace StyleStore.Migrations.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("colour_id");
 
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Crop")
+                        .HasColumnType("text")
+                        .HasColumnName("crop");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
                     b.Property<int?>("Height")
                         .HasColumnType("integer")
                         .HasColumnName("height");
@@ -225,9 +250,20 @@ namespace StyleStore.Migrations.Migrations
                         .HasColumnType("text")
                         .HasColumnName("original_key");
 
-                    b.Property<Guid>("ProductId")
+                    b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("product")
+                        .HasColumnName("purpose");
+
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
 
                     b.Property<int>("SortOrder")
                         .ValueGeneratedOnAdd()
@@ -262,11 +298,20 @@ namespace StyleStore.Migrations.Migrations
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_media_product_id");
 
+                    b.HasIndex("Purpose", "Status")
+                        .HasDatabaseName("ix_media_purpose_status");
+
                     b.ToTable("media", "catalog", t =>
                         {
+                            t.HasCheckConstraint("ck_media_crop", "crop IS NULL OR crop IN ('desktop','mobile')");
+
                             t.HasCheckConstraint("ck_media_kind", "kind IN ('packshot','model','detail','lookbook')");
 
-                            t.HasCheckConstraint("ck_media_status", "status IN ('uploading','processing','ready','failed')");
+                            t.HasCheckConstraint("ck_media_product", "purpose <> 'product' OR product_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_media_purpose", "purpose IN ('product','banner','look','article')");
+
+                            t.HasCheckConstraint("ck_media_status", "status IN ('uploading','processing','ready','failed','deleted')");
                         });
                 });
 
@@ -311,7 +356,7 @@ namespace StyleStore.Migrations.Migrations
 
                     b.Property<string>("ProductType")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("product_type");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
@@ -354,6 +399,13 @@ namespace StyleStore.Migrations.Migrations
                         .HasDefaultValue("draft")
                         .HasColumnName("status");
 
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text")
@@ -371,6 +423,9 @@ namespace StyleStore.Migrations.Migrations
                     b.HasIndex("BrandId")
                         .HasDatabaseName("ix_products_brand_id");
 
+                    b.HasIndex("ProductType")
+                        .HasDatabaseName("ix_products_product_type");
+
                     b.HasIndex("SearchVector")
                         .HasDatabaseName("ix_products_search");
 
@@ -382,6 +437,11 @@ namespace StyleStore.Migrations.Migrations
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_products_slug");
+
+                    b.HasIndex("Tags")
+                        .HasDatabaseName("ix_products_tags");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Tags"), "gin");
 
                     b.HasIndex("Title")
                         .HasDatabaseName("ix_products_title_trgm");
@@ -412,6 +472,140 @@ namespace StyleStore.Migrations.Migrations
                         .HasDatabaseName("ix_product_categories_category_id");
 
                     b.ToTable("product_categories", "catalog");
+                });
+
+            modelBuilder.Entity("StyleStore.Catalog.Domain.ProductType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AttributeSchemaJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attribute_schema")
+                        .HasDefaultValueSql("'{\"fields\":[]}'::jsonb");
+
+                    b.Property<string>("HsnCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("")
+                        .HasColumnName("hsn_code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("RequiresSizeChart")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_size_chart");
+
+                    b.PrimitiveCollection<string[]>("Sizes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("sizes")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_types");
+
+                    b.HasAlternateKey("Slug")
+                        .HasName("ak_product_type_slug");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_types_slug");
+
+                    b.ToTable("product_types", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_product_types_slug", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a001"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Slim\",\"Regular\",\"Relaxed\",\"Oversized\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6205",
+                            Name = "Shirt",
+                            RequiresSizeChart = true,
+                            Sizes = new[] { "XS", "S", "M", "L", "XL", "XXL", "3XL" },
+                            Slug = "shirt",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a002"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Slim\",\"Regular\",\"Oversized\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6109",
+                            Name = "T-shirt",
+                            RequiresSizeChart = true,
+                            Sizes = new[] { "XS", "S", "M", "L", "XL", "XXL", "3XL" },
+                            Slug = "t-shirt",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a003"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Skinny\",\"Slim\",\"Straight\",\"Tapered\",\"Relaxed\",\"Bootcut\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6203",
+                            Name = "Jeans",
+                            RequiresSizeChart = true,
+                            Sizes = new[] { "28", "30", "32", "34", "36", "38", "40" },
+                            Slug = "jeans",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a004"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Slim\",\"Regular\",\"Tapered\",\"Relaxed\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6203",
+                            Name = "Trousers",
+                            RequiresSizeChart = true,
+                            Sizes = new[] { "28", "30", "32", "34", "36", "38", "40" },
+                            Slug = "trousers",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a005"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Slim\",\"Regular\",\"Relaxed\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6201",
+                            Name = "Jacket",
+                            RequiresSizeChart = true,
+                            Sizes = new[] { "XS", "S", "M", "L", "XL", "XXL", "3XL" },
+                            Slug = "jacket",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000a006"),
+                            AttributeSchemaJson = "{\"fields\":[{\"key\":\"fit\",\"label\":\"Fit\",\"type\":\"select\",\"options\":[\"Regular\",\"Wide\"],\"required\":true},{\"key\":\"material\",\"label\":\"Material\",\"type\":\"text\",\"required\":true},{\"key\":\"care\",\"label\":\"Care\",\"type\":\"text\",\"required\":false},{\"key\":\"occasion\",\"label\":\"Occasion\",\"type\":\"select\",\"options\":[\"Casual\",\"Work\",\"Formal\",\"Party\",\"Sport\"],\"required\":false},{\"key\":\"season\",\"label\":\"Season\",\"type\":\"select\",\"options\":[\"All season\",\"Summer\",\"Winter\",\"Monsoon\"],\"required\":false}]}",
+                            HsnCode = "6403",
+                            Name = "Shoes",
+                            RequiresSizeChart = false,
+                            Sizes = new[] { "UK6", "UK7", "UK8", "UK9", "UK10", "UK11", "UK12" },
+                            Slug = "shoes",
+                            SortOrder = 5
+                        });
                 });
 
             modelBuilder.Entity("StyleStore.Catalog.Domain.SearchSynonym", b =>
@@ -1490,7 +1684,6 @@ namespace StyleStore.Migrations.Migrations
                         .WithMany("Media")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
                         .HasConstraintName("fk_media_product_product_id");
 
                     b.Navigation("Colour");
@@ -1505,6 +1698,14 @@ namespace StyleStore.Migrations.Migrations
                         .HasForeignKey("BrandId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_products_brands_brand_id");
+
+                    b.HasOne("StyleStore.Catalog.Domain.ProductType", null)
+                        .WithMany()
+                        .HasForeignKey("ProductType")
+                        .HasPrincipalKey("Slug")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_product_type_product_type");
 
                     b.HasOne("StyleStore.Catalog.Domain.SizeChart", "SizeChart")
                         .WithMany()

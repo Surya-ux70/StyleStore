@@ -13,6 +13,9 @@ public sealed class Product
     /// <summary>shirt, trousers, shoes ... (plain text; there is no product-types table in the LLD).</summary>
     public required string ProductType { get; set; }
 
+    /// <summary>Free tags for collection rules and search ("linen", "summer"). Lower case.</summary>
+    public string[] Tags { get; set; } = [];
+
     public Guid? BrandId { get; set; }
 
     public Brand? Brand { get; set; }
