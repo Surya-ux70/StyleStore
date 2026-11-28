@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\StyleStore.Identity\StyleStore.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\StyleStore.Notifications\StyleStore.Notifications.csproj" />
   </ItemGroup>
 </Project>

@@ -10,4 +10,10 @@ public interface IOutboxHandler
     string EventType { get; }
 
     Task HandleAsync(Guid messageId, string payloadJson, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// True when the payload holds something that should not outlive delivery (for example a password-reset link). The
+    /// dispatcher then replaces it with an empty object once every handler has succeeded.
+    /// </summary>
+    bool ErasePayloadWhenDone => false;
 }

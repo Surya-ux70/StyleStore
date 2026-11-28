@@ -80,6 +80,11 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, IClock clock, 
             }
 
             message.ProcessedAt = clock.UtcNow;
+            if (handlers.Any(h => h.ErasePayloadWhenDone))
+            {
+                message.PayloadJson = "{}";
+            }
+
             message.Error = handlers.Count == 0 ? $"No handler for event type '{message.Type}'." : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

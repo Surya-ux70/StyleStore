@@ -6,5 +6,6 @@
     <ProjectReference Include="..\Modules\Platform\StyleStore.Platform\StyleStore.Platform.csproj" />
     <ProjectReference Include="..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Identity\StyleStore.Identity\StyleStore.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\StyleStore.Notifications\StyleStore.Notifications.csproj" />
   </ItemGroup>
 </Project>

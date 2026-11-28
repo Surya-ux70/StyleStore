@@ -1,21 +1,29 @@
 using StyleStore.Catalog;
 using StyleStore.Identity;
 using StyleStore.Inventory;
+using StyleStore.Notifications;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.SharedKernel;
 using StyleStore.Worker;
 
+// The worker follows the same environment variable as the API (ASPNETCORE_ENVIRONMENT, which Docker Compose and .env set);
+// the generic host would otherwise read only DOTNET_ENVIRONMENT and quietly run as Production.
+static string? EnvironmentName() =>
+    Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+
 // Local development only: load the repo's .env so `dotnet run` matches Docker Compose.
-if (Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") is null or "Development")
+if (EnvironmentName() is null or "Development")
 {
     DotEnv.LoadNearest(Directory.GetCurrentDirectory());
 }
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, EnvironmentName = EnvironmentName() });
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(o => o.IncludeScopes = true);
+// The outbox is polled every second; logging each SQL command would bury everything else.
+builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
 builder.Services.AddSingleton<IClock, SystemClock>();
 
@@ -26,6 +34,7 @@ builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
 builder.Services.AddOutboxDispatcher();
+builder.Services.AddNotifications();
 
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<OutboxDispatcherService>();

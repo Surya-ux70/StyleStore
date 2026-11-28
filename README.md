@@ -110,7 +110,8 @@ Creates 6 categories x 10 products (60), 2-4 colours each, letter, waist or UK s
 ```
 src/
   StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
-  StyleStore.Worker/         Background worker: heartbeat and the outbox dispatcher (turns ProductChanged events into filter facets)
+  StyleStore.Worker/         Background worker: heartbeat and the outbox dispatcher (filter facets, emails)
+  Modules/Notifications/     Email (Resend, or the log in development) sent from SendEmail outbox events
   Modules/Catalog/           Catalog tables and (from M1) the public catalog API
   Modules/Inventory/         inventory schema: stock, reservations, movements
   Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log
