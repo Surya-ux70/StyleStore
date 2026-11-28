@@ -35,9 +35,12 @@ dotnet run --project src/StyleStore.Worker
 cd web && npm install && npm run dev
 ```
 
+In Development the API reads the repo's `.env` itself (real environment variables win), so `ConnectionStrings__Default` is picked up without extra steps. Without Docker, point it at any PostgreSQL 17 server.
+
 Check it works:
 
-- http://localhost:5080/api/health returns `{"status":"ok",...}`
+- http://localhost:5080/api/health returns `{"status":"ok",...}` (liveness, never touches the database)
+- http://localhost:5080/api/health/ready returns `{"status":"ok","database":"ok"}`, or 503 `{"status":"unavailable","database":"down"}` when PostgreSQL is unreachable
 - http://localhost:5080/api/v1/catalog/ping returns `{"module":"catalog","status":"ok"}`
 - http://localhost:3000 shows the store placeholder, http://localhost:3000/admin the admin placeholder
 

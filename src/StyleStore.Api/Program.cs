@@ -1,7 +1,15 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
 using StyleStore.Catalog;
+using StyleStore.Persistence;
 using StyleStore.SharedKernel;
+
+// Local development only: load the repo's .env so `dotnet run` matches Docker Compose.
+// Real environment variables win, and nothing is loaded in Staging or Production.
+if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") is null or "Development")
+{
+    DotEnv.LoadNearest(Directory.GetCurrentDirectory());
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +34,7 @@ builder.Services.AddRateLimiter(o =>
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
 });
 
+builder.Services.AddPersistence();
 builder.Services.AddCatalog();
 
 var app = builder.Build();
@@ -51,7 +60,8 @@ app.Use(async (ctx, next) =>
 app.UseCors();
 app.UseRateLimiter();
 
-// Health check. The database check is added in M1 together with EF Core and Npgsql.
+// Liveness: never touches the database. Readiness (database check) is /api/health/ready.
+app.MapReadinessCheck();
 app.MapGet("/api/health", (IClock clock) => Results.Ok(new
 {
     status = "ok",
