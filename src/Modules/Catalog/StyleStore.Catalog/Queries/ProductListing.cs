@@ -171,7 +171,7 @@ public sealed class ProductListing(NpgsqlDataSource dataSource, ProductSearch se
         return false;
     }
 
-    /// <summary>Adds the lead image and in-stock colour swatches for one page of products (two small queries).</summary>
+    /// <summary>Adds the lead and hover images and in-stock colour swatches for one page of products (two small queries).</summary>
     private static async Task<List<ProductCard>> BuildCardsAsync(NpgsqlConnection conn, List<Row> page, CancellationToken cancellationToken)
     {
         if (page.Count == 0)
@@ -181,13 +181,19 @@ public sealed class ProductListing(NpgsqlDataSource dataSource, ProductSearch se
 
         var ids = page.Select(r => r.Id).ToArray();
 
+        // The first two ready photos of the product's first colour that has any, in the admin's order (photos without a
+        // colour come after the colours).
         var images = (await conn.QueryAsync<ImageRow>(new CommandDefinition(
             """
-            SELECT DISTINCT ON (product_id) product_id AS ProductId, original_key AS Key, alt AS Alt, variant_keys::text AS VariantKeys
-              FROM catalog.media
-             WHERE product_id = ANY(@ids) AND status = 'ready'
-             ORDER BY product_id, (kind <> 'packshot'), sort_order, id
-            """, new { ids }, cancellationToken: cancellationToken))).ToDictionary(i => i.ProductId);
+            SELECT ProductId, Key, Alt, VariantKeys, Position
+              FROM (SELECT m.product_id AS ProductId, m.original_key AS Key, m.alt AS Alt, m.variant_keys::text AS VariantKeys,
+                           row_number() OVER (PARTITION BY m.product_id, m.colour_id ORDER BY m.sort_order, m.id) AS Position,
+                           dense_rank() OVER (PARTITION BY m.product_id ORDER BY coalesce(c.sort_order, 2147483647), m.colour_id) AS ColourRank
+                      FROM catalog.media m
+                      LEFT JOIN catalog.colours c ON c.id = m.colour_id
+                     WHERE m.product_id = ANY(@ids) AND m.status = 'ready') ranked
+             WHERE ColourRank = 1 AND Position <= 2
+            """, new { ids }, cancellationToken: cancellationToken))).ToLookup(i => i.ProductId);
 
         var swatches = (await conn.QueryAsync<SwatchRow>(new CommandDefinition(
             """
@@ -200,17 +206,22 @@ public sealed class ProductListing(NpgsqlDataSource dataSource, ProductSearch se
              ORDER BY c.sort_order, c.name
             """, new { ids }, cancellationToken: cancellationToken))).ToLookup(s => s.ProductId);
 
-        return page.Select(r =>
+        static CardImage? Card(ImageRow? row)
         {
-            CardImage? image = null;
-            if (images.TryGetValue(r.Id, out var img))
+            if (row is null)
             {
-                using var doc = JsonDocument.Parse(img.VariantKeys);
-                image = new CardImage(img.Key, img.Alt, doc.RootElement.Clone());
+                return null;
             }
 
+            using var doc = JsonDocument.Parse(row.VariantKeys);
+            return new CardImage(row.Key, row.Alt, doc.RootElement.Clone());
+        }
+
+        return page.Select(r =>
+        {
+            var photos = images[r.Id].OrderBy(i => i.Position).ToList();
             return new ProductCard(
-                r.Id, r.Slug, r.Title, r.PriceMinor, r.CompareAtMinor, image,
+                r.Id, r.Slug, r.Title, r.PriceMinor, r.CompareAtMinor, Card(photos.ElementAtOrDefault(0)), Card(photos.ElementAtOrDefault(1)),
                 swatches[r.Id].Select(s => new ColourSwatch(s.Name, s.SwatchHex)).ToList());
         }).ToList();
     }
@@ -243,6 +254,8 @@ public sealed class ProductListing(NpgsqlDataSource dataSource, ProductSearch se
         public string Alt { get; set; } = "";
 
         public string VariantKeys { get; set; } = "{}";
+
+        public long Position { get; set; }
     }
 
     private sealed class SwatchRow

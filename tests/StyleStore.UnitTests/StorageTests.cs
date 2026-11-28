@@ -119,7 +119,8 @@ public class StorageTests : IDisposable
         Assert.Equal("acct123.r2.cloudflarestorage.com", uri.Host);
         Assert.Equal("/style-originals/p/42/m1.jpg", uri.AbsolutePath);
         var query = HttpUtility.ParseQueryString(uri.Query);
-        Assert.Equal("600", query["X-Amz-Expires"]);
+        // The SDK works the seconds out from its own clock when it signs, so a second may tick by in between.
+        Assert.InRange(int.Parse(query["X-Amz-Expires"]!, System.Globalization.CultureInfo.InvariantCulture), 599, 600);
         Assert.Contains("content-type", query["X-Amz-SignedHeaders"]);
         Assert.Contains("/auto/s3/aws4_request", query["X-Amz-Credential"]);
         Assert.False(string.IsNullOrEmpty(query["X-Amz-Signature"]));
