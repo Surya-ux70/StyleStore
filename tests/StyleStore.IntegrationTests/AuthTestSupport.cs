@@ -90,6 +90,9 @@ public sealed class AuthApi : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
+    /// <summary>A plain HttpClient against the API, without cookies or CSRF help.</summary>
+    public HttpClient NewBrowserClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false });
+
     /// <summary>A new browser with an empty cookie jar.</summary>
     public Browser NewBrowser() => new(_factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false }), this);
 

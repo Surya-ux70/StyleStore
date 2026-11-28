@@ -17,7 +17,11 @@ const nextConfig: NextConfig = {
   // reached; in local development Next.js forwards /api/* to API_INTERNAL_URL (read when `next dev` or `next build` starts).
   async rewrites() {
     const api = (process.env.API_INTERNAL_URL ?? "http://localhost:5080").replace(/\/$/, "");
-    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${api}/api/:path*` },
+      // Processed photos: the API serves them from the local store in development; production uses the R2 media domain.
+      { source: "/media/:path*", destination: `${api}/media/:path*` },
+    ];
   },
 };
 

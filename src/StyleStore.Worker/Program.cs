@@ -5,6 +5,7 @@ using StyleStore.Notifications;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.SharedKernel;
+using StyleStore.Storage;
 using StyleStore.Worker;
 
 // The worker follows the same environment variable as the API (ASPNETCORE_ENVIRONMENT, which Docker Compose and .env set);
@@ -36,6 +37,7 @@ builder.Services.AddIdentity();
 builder.Services.AddOutboxDispatcher();
 builder.Services.AddJobRunner();
 builder.Services.AddNotifications();
+builder.Services.AddObjectStorage();
 
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<OutboxDispatcherService>();

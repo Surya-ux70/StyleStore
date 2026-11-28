@@ -7,6 +7,7 @@ using StyleStore.Inventory;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.SharedKernel;
+using StyleStore.Storage;
 using StyleStore.Web;
 
 // Local development only: load the repo's .env so `dotnet run` matches Docker Compose.
@@ -52,6 +53,7 @@ builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
 builder.Services.AddIdentityAuth();
+builder.Services.AddObjectStorage();
 
 var app = builder.Build();
 
@@ -90,6 +92,7 @@ app.MapGet("/api/health", (IClock clock) => Results.Ok(new
 app.MapCatalog();
 app.MapIdentity();
 app.MapPlatform();
+app.MapDevStorage();
 
 app.Run();
 
