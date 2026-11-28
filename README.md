@@ -11,7 +11,9 @@ The full design (HLD and LLD) and the milestone-by-milestone build plan live in 
 
 ## Status
 
-**M0 (project setup) and M1 (database and catalog API) are done.** Next is **M2** (see the build plan).
+**M0 (project setup), M1 (database and catalog API) and M2 (authentication) are done.** Next is **M3: admin panel and photo upload** (see the build plan).
+
+M2 gives you: customer sign-in with mobile number and SMS code (sessions in the database, CSRF protection, profile), admin sign-in with password and an authenticator app (forced setup with recovery codes, lockout, new-device emails, password reset), the four admin roles with a permission on every admin endpoint, owner-only admin user management, an audit log that every admin write must fill, email sent by the worker, and the sign-in screens. Acceptance was checked on a fresh database: a customer signs in with a phone and code, an admin without two-factor reaches nothing until setup is done, and a Support user gets 403 on owner-only areas. Two checks wait for later milestones: "the bag survives sign-in" needs the cart (M5; the merge hook is in place), and "Support cannot edit a price" needs the product endpoints (M3; Support already lacks `catalog.write`).
 
 M1 gives you: the PostgreSQL schema (catalog, inventory, platform) with migrations, a seed command, the outbox worker that builds filter facets, and the public catalog API (listing, filters, facets, search with typo tolerance, product page, live availability, suggest, navigation) with caching, rate limiting and standard error responses. Acceptance was checked on a fresh database: the shirts, size M, black, cheapest-first query returns the right products in about 8 ms, facet counts match the listings, and searching "jens" finds jeans.
 
