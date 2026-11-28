@@ -57,7 +57,7 @@ Check it works:
 dotnet build StyleStore.sln -c Release
 dotnet test StyleStore.sln -c Release
 dotnet format StyleStore.sln --verify-no-changes
-cd web && npm run lint && npx tsc --noEmit && npm run build
+cd web && npm run lint && npx tsc --noEmit && npm test && npm run build
 ```
 
 ### Integration tests
