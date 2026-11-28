@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using StyleStore.Catalog.Infrastructure;
+using StyleStore.Inventory.Infrastructure;
 using StyleStore.Persistence;
+using StyleStore.Platform.Infrastructure;
 using StyleStore.SharedKernel;
 
 namespace StyleStore.Migrations;
@@ -13,10 +15,13 @@ namespace StyleStore.Migrations;
 /// </summary>
 public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<CommerceDbContext>
 {
+    /// <summary>Order matters: Inventory points at a Catalog entity, so Catalog comes first. Keep Program.cs in the same order.</summary>
     public static IReadOnlyList<IModelContribution> Contributions() =>
     [
         new ExtensionsContribution(),
         new CatalogModelContribution(),
+        new InventoryModelContribution(),
+        new PlatformModelContribution(),
     ];
 
     public static CommerceDbContext Create(string connectionString)

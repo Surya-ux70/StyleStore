@@ -78,7 +78,9 @@ dotnet ef database update --project src/StyleStore.Migrations   # uses Connectio
 src/
   StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
   StyleStore.Worker/         Background worker (heartbeat now; job loop in M1)
-  Modules/Catalog/           Placeholder module showing the AddX / MapX pattern
+  Modules/Catalog/           Catalog tables and (from M1) the public catalog API
+  Modules/Inventory/         inventory schema: stock, reservations, movements
+  Modules/Platform/          platform schema: outbox, job queue, idempotency keys, audit log
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
   StyleStore.Migrations/            EF Core migrations and the design-time context factory

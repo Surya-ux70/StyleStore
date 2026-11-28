@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
 using StyleStore.Catalog;
+using StyleStore.Inventory;
 using StyleStore.Persistence;
+using StyleStore.Platform;
 using StyleStore.SharedKernel;
 
 // Local development only: load the repo's .env so `dotnet run` matches Docker Compose.
@@ -34,8 +36,11 @@ builder.Services.AddRateLimiter(o =>
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
 });
 
+// Order matters for the EF model: Inventory points at a Catalog entity, so AddCatalog comes first.
 builder.Services.AddPersistence();
 builder.Services.AddCatalog();
+builder.Services.AddInventory();
+builder.Services.AddPlatform();
 
 var app = builder.Build();
 
