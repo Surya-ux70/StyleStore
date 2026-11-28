@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
+    <ProjectReference Include="..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Catalog\StyleStore.Catalog\StyleStore.Catalog.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

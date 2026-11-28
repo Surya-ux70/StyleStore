@@ -62,6 +62,16 @@ $env:TEST_CONNECTION_STRING = "Host=...;Port=5432;Database=...;Username=...;Pass
 dotnet test tests/StyleStore.IntegrationTests
 ```
 
+### Database migrations
+
+One EF Core context (`CommerceDbContext`), one PostgreSQL schema per module, one migration history. Migrations live in `src/StyleStore.Migrations` because that project references every module. Each module contributes its tables through an `IModelContribution`; a new module must be added to `CommerceDbContextFactory.Contributions()` (a test fails if the API and the factory disagree).
+
+```bash
+dotnet tool restore                                   # installs the pinned dotnet-ef
+dotnet ef migrations add <Name> --project src/StyleStore.Migrations --output-dir Migrations
+dotnet ef database update --project src/StyleStore.Migrations   # uses ConnectionStrings__Default from .env
+```
+
 ## Repository layout
 
 ```
@@ -69,7 +79,9 @@ src/
   StyleStore.Api/            HTTP API (health, CORS, rate limiting, JSON logs, correlation id)
   StyleStore.Worker/         Background worker (heartbeat now; job loop in M1)
   Modules/Catalog/           Placeholder module showing the AddX / MapX pattern
-  Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock
+  Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
+  Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
+  StyleStore.Migrations/            EF Core migrations and the design-time context factory
 tests/StyleStore.UnitTests/  xUnit tests
 web/                         Next.js storefront and /admin
 deploy/                      docker-compose.dev.yml (local), docker-compose.yml + Caddyfile (server)

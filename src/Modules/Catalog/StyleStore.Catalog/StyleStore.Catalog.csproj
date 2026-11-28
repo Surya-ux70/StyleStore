@@ -2,5 +2,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
   </ItemGroup>
 </Project>

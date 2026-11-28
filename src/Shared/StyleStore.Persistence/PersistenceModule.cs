@@ -14,6 +14,7 @@ namespace StyleStore.Persistence;
 public static class PersistenceModule
 {
     public const string ConnectionStringName = "Default";
+    public const string MigrationsAssemblyName = "StyleStore.Migrations";
     private const string ReadyTag = "ready";
 
     /// <summary>
@@ -36,8 +37,11 @@ public static class PersistenceModule
             return new NpgsqlDataSourceBuilder(connectionString).Build();
         });
 
+        services.AddSingleton<IModelContribution, ExtensionsContribution>();
+
+        // Migrations live in StyleStore.Migrations (the composition root that references every module).
         services.AddDbContext<CommerceDbContext>((sp, options) => options
-            .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>())
+            .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>(), o => o.MigrationsAssembly(MigrationsAssemblyName))
             .UseSnakeCaseNamingConvention());
 
         services.AddHealthChecks()

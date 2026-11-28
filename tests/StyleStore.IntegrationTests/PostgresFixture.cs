@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using StyleStore.Migrations;
 
 namespace StyleStore.IntegrationTests;
 
 /// <summary>
-/// Creates one throwaway PostgreSQL database per test run and drops it afterwards.
+/// Creates one throwaway PostgreSQL database per test run, applies all migrations, and drops it afterwards.
 /// The server comes from the TEST_CONNECTION_STRING environment variable (a Npgsql
 /// key=value string). Its role must be allowed to run CREATE DATABASE. The database
 /// named in the string is only used as the entry point; tests never write to it.
@@ -41,11 +43,9 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         ConnectionString = new NpgsqlConnectionStringBuilder(raw) { Database = _databaseName }.ConnectionString;
 
-        await using var conn = new NpgsqlConnection(ConnectionString);
-        await conn.OpenAsync();
-        await using var ext = new NpgsqlCommand(
-            "CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS pgcrypto;", conn);
-        await ext.ExecuteNonQueryAsync();
+        // Apply the real migrations; they also enable pg_trgm and pgcrypto.
+        await using var context = CommerceDbContextFactory.Create(ConnectionString);
+        await context.Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()

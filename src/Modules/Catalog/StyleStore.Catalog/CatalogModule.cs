@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using StyleStore.Catalog.Infrastructure;
+using StyleStore.Persistence;
 
 namespace StyleStore.Catalog;
 
@@ -12,7 +14,11 @@ namespace StyleStore.Catalog;
 /// </summary>
 public static class CatalogModule
 {
-    public static IServiceCollection AddCatalog(this IServiceCollection services) => services;
+    public static IServiceCollection AddCatalog(this IServiceCollection services)
+    {
+        services.AddSingleton<IModelContribution, CatalogModelContribution>();
+        return services;
+    }
 
     public static IEndpointRouteBuilder MapCatalog(this IEndpointRouteBuilder app)
     {

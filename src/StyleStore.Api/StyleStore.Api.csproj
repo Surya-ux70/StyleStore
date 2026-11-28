@@ -3,5 +3,6 @@
     <ProjectReference Include="..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
     <ProjectReference Include="..\Modules\Catalog\StyleStore.Catalog\StyleStore.Catalog.csproj" />
     <ProjectReference Include="..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
+    <ProjectReference Include="..\StyleStore.Migrations\StyleStore.Migrations.csproj" />
   </ItemGroup>
 </Project>
