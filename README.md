@@ -50,6 +50,15 @@ dotnet format StyleStore.sln --verify-no-changes
 cd web && npm run lint && npx tsc --noEmit && npm run build
 ```
 
+### Integration tests
+
+`tests/StyleStore.IntegrationTests` runs against a real PostgreSQL server; no Docker or Testcontainers. Set `TEST_CONNECTION_STRING` (see `.env.example`) to a server whose role may `CREATE DATABASE`. Each test run creates a throwaway database `stylestore_test_<guid>`, installs `pg_trgm` and `pgcrypto`, and drops it at the end. In GitHub Actions the same variable points at a `postgres:17` service container.
+
+```powershell
+$env:TEST_CONNECTION_STRING = "Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require"
+dotnet test tests/StyleStore.IntegrationTests
+```
+
 ## Repository layout
 
 ```
