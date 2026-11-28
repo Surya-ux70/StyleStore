@@ -23,6 +23,8 @@ public static class CatalogModule
         services.AddScoped<ProductSearch>();
         services.AddScoped<ProductListing>();
         services.AddScoped<ProductDetails>();
+        services.AddScoped<SearchSuggestions>();
+        services.AddScoped<NavigationMenu>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         return services;
     }
@@ -32,6 +34,8 @@ public static class CatalogModule
         var group = app.MapGroup("/api/v1/catalog");
         group.MapGet("/ping", () => Results.Ok(new { module = "catalog", status = "ok" }));
         CatalogEndpoints.Map(group);
+        SearchAndContentEndpoints.MapSearch(app.MapGroup("/api/v1/search"));
+        SearchAndContentEndpoints.MapContent(app.MapGroup("/api/v1/content"));
         return app;
     }
 }
