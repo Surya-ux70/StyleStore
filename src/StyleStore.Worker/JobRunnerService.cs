@@ -2,7 +2,7 @@ using StyleStore.Platform.Jobs;
 
 namespace StyleStore.Worker;
 
-/// <summary>Polls platform.jobs every second (sooner when busy) and runs the janitor every 30 seconds.</summary>
+/// <summary>Polls platform.jobs every second (sooner when busy) and runs the janitor and queues recurring jobs every 30 seconds.</summary>
 public sealed class JobRunnerService(JobRunner runner, ILogger<JobRunnerService> logger) : BackgroundService
 {
     private static readonly TimeSpan Poll = TimeSpan.FromSeconds(1);
@@ -23,6 +23,8 @@ public sealed class JobRunnerService(JobRunner runner, ILogger<JobRunnerService>
                     {
                         logger.LogWarning("Re-queued {Count} jobs left running by a stopped worker", recovered);
                     }
+
+                    await runner.EnqueueRecurringAsync(stoppingToken);
 
                     nextJanitor = DateTimeOffset.UtcNow + JanitorEvery;
                 }

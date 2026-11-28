@@ -15,15 +15,41 @@ namespace StyleStore.Platform.Jobs;
 /// </summary>
 public sealed class JobRunner(
     NpgsqlDataSource dataSource, IServiceScopeFactory scopes, IEnumerable<JobHandlerRegistration> registrations, IClock clock,
-    ILogger<JobRunner> logger)
+    ILogger<JobRunner> logger, IEnumerable<RecurringJob>? recurring = null)
 {
     public static readonly TimeSpan BackoffBase = TimeSpan.FromSeconds(30);
     private const int MaxErrorLength = 1000;
 
     private readonly Dictionary<string, JobHandlerRegistration> _byType = registrations.ToDictionary(r => r.JobType);
     private readonly Dictionary<string, SemaphoreSlim> _slots = registrations.ToDictionary(r => r.JobType, r => new SemaphoreSlim(r.MaxConcurrency));
+    private readonly List<RecurringJob> _recurring = [.. recurring ?? []];
+    private readonly Dictionary<string, DateTimeOffset> _nextRecurring = [];
 
     public IReadOnlyCollection<string> JobTypes => _byType.Keys;
+
+    /// <summary>Queues each recurring job that is due (all of them on the first call). Returns how many were queued.</summary>
+    public async Task<int> EnqueueRecurringAsync(CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        var queued = 0;
+        foreach (var job in _recurring.Where(j => _byType.ContainsKey(j.JobType)))
+        {
+            if (_nextRecurring.TryGetValue(job.JobType, out var next) && now < next)
+            {
+                continue;
+            }
+
+            await using var scope = scopes.CreateAsyncScope();
+            if (await scope.ServiceProvider.GetRequiredService<IJobQueue>().EnqueueAsync(job.JobType, new { }, new JobOptions(job.DedupeKey), cancellationToken))
+            {
+                queued++;
+            }
+
+            _nextRecurring[job.JobType] = now + job.Every;
+        }
+
+        return queued;
+    }
 
     /// <summary>
     /// One pass: claims as many due jobs as there are free slots and starts them. Returns the started tasks (the hosted

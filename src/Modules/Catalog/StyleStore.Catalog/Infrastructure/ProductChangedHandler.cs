@@ -30,6 +30,9 @@ public sealed class ProductChangedHandler(IJobQueue jobs, IConfiguration configu
             new JobOptions(DedupeKey: $"facets:{productId}", Delay: Debounce), cancellationToken);
         await jobs.EnqueueAsync(SharedJobs.RevalidatePages, SharedJobs.RevalidatePayload($"product:{productId}", "catalog"),
             new JobOptions(DedupeKey: $"reval:product:{productId}", Delay: Debounce, MaxAttempts: 5), cancellationToken);
+
+        // The product may now match (or no longer match) automatic collections. One refresh covers a burst of product saves.
+        await jobs.EnqueueAsync(RefreshCollectionsHandler.Type, new { }, new JobOptions(DedupeKey: "collections:refresh", Delay: Debounce), cancellationToken);
     }
 }
 

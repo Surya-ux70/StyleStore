@@ -41,6 +41,22 @@ public static class JobServiceCollectionExtensions
         services.AddSingleton(new JobHandlerRegistration(jobType, typeof(THandler), timeout, maxConcurrency));
         return services;
     }
+
+    /// <summary>
+    /// Queues a job of <paramref name="jobType"/> (payload {}) when the worker starts and then every <paramref name="every"/>.
+    /// The dedupe key "recurring:{type}" keeps it to one live job even with several workers.
+    /// </summary>
+    public static IServiceCollection AddRecurringJob(this IServiceCollection services, string jobType, TimeSpan every)
+    {
+        services.AddSingleton(new RecurringJob(jobType, every));
+        return services;
+    }
+}
+
+/// <summary>A job the worker queues on a schedule (see <see cref="JobServiceCollectionExtensions.AddRecurringJob"/>).</summary>
+public sealed record RecurringJob(string JobType, TimeSpan Every)
+{
+    public string DedupeKey => $"recurring:{JobType}";
 }
 
 /// <summary>Job types more than one module enqueues.</summary>
