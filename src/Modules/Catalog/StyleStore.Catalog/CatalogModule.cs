@@ -29,6 +29,7 @@ public static class CatalogModule
         services.AddScoped<NavigationMenu>();
         services.AddScoped<ProductAdmin>();
         services.AddScoped<VariantMatrix>();
+        services.AddScoped<MediaAdmin>();
         services.AddScoped<IOutboxHandler, ProductChangedHandler>();
         services.AddJobHandler<RebuildFacetsHandler>(RebuildFacetsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 4);
         return services;
@@ -44,6 +45,7 @@ public static class CatalogModule
 
         // Admin: every endpoint declares its permission.
         AdminProductEndpoints.Map(app.MapGroup("/api/v1/admin/products").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        AdminMediaEndpoints.Map(app.MapGroup("/api/v1/admin/media").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 }
