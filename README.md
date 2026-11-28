@@ -11,7 +11,9 @@ The full design (HLD and LLD) and the milestone-by-milestone build plan live in 
 
 ## Status
 
-**M0 (project setup) is done.** Next is **M1: database and catalog API**.
+**M0 (project setup) and M1 (database and catalog API) are done.** Next is **M2** (see the build plan).
+
+M1 gives you: the PostgreSQL schema (catalog, inventory, platform) with migrations, a seed command, the outbox worker that builds filter facets, and the public catalog API (listing, filters, facets, search with typo tolerance, product page, live availability, suggest, navigation) with caching, rate limiting and standard error responses. Acceptance was checked on a fresh database: the shirts, size M, black, cheapest-first query returns the right products in about 8 ms, facet counts match the listings, and searching "jens" finds jeans.
 
 ## Run it locally
 
@@ -125,4 +127,4 @@ Built and run in a sandbox without Docker, NuGet or GitHub access:
 - `tests/StyleStore.UnitTests` (needs the xUnit packages from NuGet; it mirrors the 8 checks above).
 - The three Dockerfiles and `deploy/docker-compose.yml` (no Docker in the sandbox).
 - `deploy-staging.yml` (needs a server and these secrets: `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY`).
-- The database health check, OpenAPI document and generated web API client, which are added in M1 together with Npgsql and EF Core.
+- The OpenAPI document and the generated web API client (still to do; the database health check was added and tested in M1).
