@@ -130,9 +130,12 @@ public sealed class Browser(HttpClient http, AuthApi api)
         using var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = body is string raw
-                ? new StringContent(raw, System.Text.Encoding.UTF8, "application/json")
-                : JsonContent.Create(body);
+            request.Content = body switch
+            {
+                HttpContent content => content,
+                string raw => new StringContent(raw, System.Text.Encoding.UTF8, "application/json"),
+                _ => JsonContent.Create(body),
+            };
         }
 
         if (unsafeMethod && csrf && CsrfToken is not null)

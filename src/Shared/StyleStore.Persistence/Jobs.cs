@@ -51,3 +51,10 @@ public static class SharedJobs
 
     public static object RevalidatePayload(params string[] tags) => new { tags };
 }
+
+/// <summary>Event types more than one module raises (outbox).</summary>
+public static class SharedEvents
+{
+    /// <summary>A product's data, photos or stock changed: payload {"productId": "..."}. Rebuilds facets and revalidates pages.</summary>
+    public const string ProductChanged = "ProductChanged";
+}

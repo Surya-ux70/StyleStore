@@ -11,7 +11,7 @@ namespace StyleStore.Catalog.Infrastructure;
 /// </summary>
 public sealed class ProductChangedHandler(IJobQueue jobs, IConfiguration configuration) : IOutboxHandler
 {
-    public const string Type = "ProductChanged";
+    public const string Type = SharedEvents.ProductChanged;
 
     public string EventType => Type;
 
