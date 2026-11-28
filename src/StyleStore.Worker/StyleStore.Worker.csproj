@@ -8,5 +8,6 @@
     <ProjectReference Include="..\Modules\Identity\StyleStore.Identity\StyleStore.Identity.csproj" />
     <ProjectReference Include="..\Modules\Notifications\StyleStore.Notifications\StyleStore.Notifications.csproj" />
     <ProjectReference Include="..\Shared\StyleStore.Storage\StyleStore.Storage.csproj" />
+    <ProjectReference Include="..\Modules\Imaging\StyleStore.Imaging\StyleStore.Imaging.csproj" />
   </ItemGroup>
 </Project>

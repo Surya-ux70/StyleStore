@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\src\StyleStore.Migrations\StyleStore.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\StyleStore.Notifications\StyleStore.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Shared\StyleStore.Storage\StyleStore.Storage.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Imaging\StyleStore.Imaging\StyleStore.Imaging.csproj" />
   </ItemGroup>
 </Project>

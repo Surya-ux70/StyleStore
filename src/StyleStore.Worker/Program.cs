@@ -1,5 +1,6 @@
 using StyleStore.Catalog;
 using StyleStore.Identity;
+using StyleStore.Imaging;
 using StyleStore.Inventory;
 using StyleStore.Notifications;
 using StyleStore.Persistence;
@@ -38,6 +39,7 @@ builder.Services.AddOutboxDispatcher();
 builder.Services.AddJobRunner();
 builder.Services.AddNotifications();
 builder.Services.AddObjectStorage();
+builder.Services.AddImaging();
 
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<OutboxDispatcherService>();
