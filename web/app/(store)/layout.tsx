@@ -1,17 +1,63 @@
-import Link from "next/link";
-import { AccountMenu } from "@/components/store/AccountMenu";
+import { Suspense } from "react";
+import { BottomTabs, Tabs } from "@/components/store/BottomTabs";
 import { CustomerProvider } from "@/components/store/CustomerProvider";
+import { DesktopNav } from "@/components/store/DesktopNav";
+import { Footer } from "@/components/store/Footer";
+import { MenuDrawer } from "@/components/store/MenuDrawer";
+import { OfferStrip } from "@/components/store/OfferStrip";
+import { ShellProvider } from "@/components/store/ShellProvider";
+import { TopBar } from "@/components/store/TopBar";
+import { ToastProvider } from "@/components/ui/Toast";
+import { getNavigation } from "@/lib/store/server";
 
+// Each part that waits for the menu sits in its own <Suspense>: with the API reachable at build time they are part of
+// the prerendered page; without it they render per request (see lib/store/server.ts).
+async function Offers() {
+  const { offers } = await getNavigation();
+  return <OfferStrip offers={offers} />;
+}
+
+async function Drawer() {
+  const { menu } = await getNavigation();
+  return <MenuDrawer menu={menu} />;
+}
+
+async function NavLinks() {
+  const { menu } = await getNavigation();
+  return <DesktopNav menu={menu} />;
+}
+
+/** The store shell (LLD page anatomy): offer strip, sticky top bar, page, footer, phone tab bar and the menu drawer. */
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <CustomerProvider>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-background px-4 py-3">
-        <Link href="/" className="text-lg font-bold tracking-tight">
-          StyleStore
-        </Link>
-        <AccountMenu />
-      </header>
-      {children}
+      <ToastProvider>
+        <ShellProvider>
+          <a href="#main" className="sr-only z-50 bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+            Skip to content
+          </a>
+          <Suspense fallback={null}>
+            <Offers />
+          </Suspense>
+          <TopBar
+            desktopNav={
+              <Suspense fallback={null}>
+                <NavLinks />
+              </Suspense>
+            }
+          />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+          <Suspense fallback={<Tabs pathname={null} />}>
+            <BottomTabs />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Drawer />
+          </Suspense>
+        </ShellProvider>
+      </ToastProvider>
     </CustomerProvider>
   );
 }
