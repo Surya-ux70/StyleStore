@@ -4,7 +4,7 @@
  */
 
 import { api, ApiError } from "@/lib/api";
-import type { Availability, FacetResult, ProductPage, Serviceability, Suggestions, Wishlist } from "./types";
+import type { Availability, FacetResult, ProductDetail, ProductPage, Serviceability, Suggestions, Wishlist } from "./types";
 
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { headers: { Accept: "application/json" }, credentials: "same-origin", ...init });
@@ -26,6 +26,9 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const fetchProducts = (query: string, signal?: AbortSignal) => getJson<ProductPage>(`/api/v1/catalog/products?${query}`, { signal });
 
 export const fetchFacets = (query: string, signal?: AbortSignal) => getJson<FacetResult>(`/api/v1/catalog/facets?${query}`, { signal });
+
+/** Static product data (colours, sizes, photos), e.g. for the quick-add sheet. */
+export const fetchProductDetail = (slug: string, signal?: AbortSignal) => getJson<ProductDetail>(`/api/v1/catalog/products/${encodeURIComponent(slug)}`, { signal });
 
 /** Live price and stock: never from a cache. */
 export const fetchAvailability = (productId: string, signal?: AbortSignal) => getJson<Availability>(`/api/v1/catalog/products/${productId}/availability`, { signal, cache: "no-store" });

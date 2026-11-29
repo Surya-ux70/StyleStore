@@ -28,7 +28,7 @@ export function ProductCard({ card, sizes = GRID_SIZES, priority = false, action
   const off = percentOff(card.priceMinor, card.compareAtMinor);
   const href = `/products/${card.slug}`;
   return (
-    <div className="group relative flex flex-col">
+    <div className="group @container relative flex flex-col">
       <Link href={href} className="flex flex-col gap-2">
         <div className="relative aspect-[4/5] overflow-hidden bg-grey-50">
           <div className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto [@media(hover:hover)]:overflow-hidden">
