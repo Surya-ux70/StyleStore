@@ -11,7 +11,17 @@ The full design (HLD and LLD) and the milestone-by-milestone build plan live in 
 
 ## Status
 
-**M0 (project setup), M1 (database and catalog API), M2 (authentication) and M3 (admin panel and photo upload) are done.** Next is **M4: the storefront** (see the build plan).
+**M0 (project setup), M1 (database and catalog API), M2 (authentication), M3 (admin panel and photo upload) and M4 (storefront) are done.** Next is **M5: bag, checkout, Razorpay and COD** (see the build plan).
+
+M4 gives you: the mobile-first store (offer strip, sticky top bar, menu drawer, phone tab bar, footer), the home page from the page builder (hero with phone and desktop photos, category tiles, product rails, offer banners, image grids, text), category and collection listings and New arrivals (2 / 3 / 4 columns, hover or swipe to the second photo, quick add, Filter and Sort sheets with live counts, filters in the URL, infinite scroll with Load more), the product page (swipeable gallery with full-screen pinch zoom, colour swatches that switch photos and the URL, live price and stock, size guide, sticky Add to bag and Buy now, pincode check with delivery dates and COD, offers and details), search (overlay with recent searches and suggestions, results page, no-results help), the wishlist and back-in-stock alerts, the about, contact and policy pages, and analytics events. New API: `GET /catalog/listings/{slug}`, `GET /shipping/serviceability` (a fake provider until Shiprocket in M5), `/account/wishlist` and `POST /account/stock-alerts` (emailed by the worker). Until M5, Add to bag and the bag icon say the bag opens soon; reviews and "complete the look" arrive with M7.
+
+M4 acceptance was checked on a fresh database: 60 seeded products, 21 of them with real photos made by the worker (50 photos ready in 43 s), a published home page, and the web app built with the API reachable so every store page was prerendered (home, New arrivals, 10 listings, 24 products, policy pages; all served as static cache hits).
+- Page source of a product page has the title (in the h1), the price (₹1,199) and the description.
+- In Chrome on a phone, filtering shirts by size M and then sorting by price kept the filter: the URL was `/collections/shirts?size=M&sort=price_asc`, prices were ascending, and the same URL in a new tab showed the same filter and sort.
+- Keyboard and screen readers: the skip link comes first, focus is visible, sheets keep focus inside and give it back on Escape; axe (WCAG 2.1 A/AA) found no problems on the home, listing, product, search and policy pages; Lighthouse accessibility is 100 on each.
+- Speed (phone, slow 4G: 150 ms, 1.6 Mbit/s, 4x slower CPU, Lighthouse with applied throttling): Largest Contentful Paint 1.9 s on home, 1.9 s on the listing and 2.2 s on the product page, with no layout shift (CLS 0). Lighthouse's default simulated mode estimates 3.0-3.4 s because it charges the whole script download to LCP: 163-171 KB gzip per route, about 150 KB of which is the Next.js and React runtime (budget 170 KB). WebPageTest needs a public URL, so it waits for staging.
+- Renaming a product reached its static page through the worker's revalidation in 2 s.
+- Found and fixed during the checks: a page-size constant imported from a client module made server-rendered listings empty (a test now guards that boundary), and the rupee sign was pulling in an 84 KB font file on every page with prices.
 
 M3 gives you: the admin panel at `/admin` (sidebar by role, dashboard with low stock and failed jobs), products (list with bulk publish, four-tab editor with Markdown, the type's attribute form, colours, the colour x size matrix and preview), photo upload straight to storage with progress (three at a time) and the worker making AVIF and WebP sizes with NetVips, bulk photo upload by file name, bulk product and stock CSV import with a dry run, inventory with reasons and thresholds, categories (drag-and-drop tree), collections (hand-picked or by rules), brands, size charts and product types, the homepage and campaign page builder with schedules and preview, the menu and offer strip editor, the media library, admin users and the audit log. Behind it: a background job queue with retries, recurring jobs and storefront revalidation, and the Content module (`content.pages`). Acceptance was checked on a fresh database with the real API and worker: "Oxford Shirt" in Navy and White, S-XXL, with 6 photos per colour (all ready about 13 s after upload); published, it was in the listing after 16 s with card and hover images; a renamed PDF was rejected and shown as failed; a new hero banner showed on the home page about a second after publishing; and a Support user got 403 editing a price. The storefront pages themselves arrive in M4, so the "staging storefront" checks were made through the API the storefront will use.
 
@@ -55,7 +65,7 @@ Check it works:
 - http://localhost:5080/api/v1/catalog/products/{slug} returns the product page data; /api/v1/catalog/products/{id}/availability returns live price and stock (`in_stock`, `low` with a `left` count, or `out`)
 - http://localhost:5080/api/v1/shipping/serviceability?pincode=560001 returns `{pincode, serviceable, cod, etaFrom, etaTo, city, state, stateCode}` for the product page's pincode check. Until Shiprocket arrives (M5) a built-in fake answers by postal area: pincodes starting with 9 are not serviceable and pincodes ending in 99 have no COD. Answers are kept in `shipping.pincodes` for 24 hours
 - http://localhost:5080/api/v1/search/suggest?q=jea returns up to 8 product and category suggestions; http://localhost:5080/api/v1/content/navigation returns the menu (categories, then collections)
-- http://localhost:3000 shows the store placeholder; http://localhost:3000/admin is the admin panel (create the first admin below)
+- http://localhost:3000 is the store (run the worker once after seeding so listings have their filters); http://localhost:3000/admin is the admin panel (create the first admin below)
 
 ## Checks (same as CI)
 
@@ -113,6 +123,14 @@ In Development photos are stored in a local folder (`Storage__Provider=Local`, d
 
 The worker does the slow work through the job queue (`platform.jobs`): `ProcessImage` (AVIF and WebP sizes, at most two at once), `RebuildFacets`, `RefreshCollections` (rule collections; also hourly), `ContentSchedule` (scheduled blocks; every minute) and `RevalidatePages` (tells Next.js which pages to refresh; set `Revalidate__Url` and `Revalidate__Secret`). Failed jobs are retried with backoff; owners see them on the dashboard and through `GET /api/v1/admin/jobs` (retry with `POST /api/v1/admin/jobs/{id}/retry`). Run the worker whenever you upload photos or publish.
 
+### The storefront
+
+Store pages (`web/app/(store)`): `/` (home, from the page builder), `/collections/[slug]` (category or collection), `/new`, `/products/[slug]` (`?colour=navy` picks a colour; the canonical link is the bare URL), `/search?q=` (not indexed), `/pages/[slug]` (about, contact, policies and campaign pages) and `/account/wishlist`. Home, listings, products and pages are static: Next.js keeps them until the worker's `RevalidatePages` job refreshes their tags (`home`, `page:{key}`, `navigation`, `catalog`, `product:{id}`), and the browser fetches live price and stock, filtered listings, suggestions, the pincode check and the wishlist from the API.
+
+The web build prerenders store pages when it can reach the API (`API_INTERNAL_URL`; in `deploy-staging.yml` set the repository variable `BUILD_API_URL`, for example the running staging API). Without it, as in CI, the build still succeeds: the parts that need data show a skeleton in the prerendered page and render on the first request, and the build log prints "Unexpected cache miss" notices for them. Product and listing pages that were not prerendered are rendered on their first visit and kept.
+
+The about, contact and policy pages are created as drafts with placeholder text in [brackets]: edit and publish them under Admin > Homepage > Pages (the footer links to them). Public settings are compiled into the web image at build time (`web/.env.example`): `NEXT_PUBLIC_SITE_URL` (canonical links; set the `SITE_URL` repository variable), footer contacts and social links, and analytics: Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, custom events), GA4 (`NEXT_PUBLIC_GA4_ID`) and/or Cloudflare Web Analytics (`NEXT_PUBLIC_CF_BEACON_TOKEN`, page views). Events use GA4 names (`view_item_list`, `view_item`, `add_to_cart`; `begin_checkout` and `purchase` with checkout in M5) and carry no personal data.
+
 ### Sample data
 
 ```bash
@@ -136,12 +154,17 @@ src/
   Modules/Identity/          identity schema: customers and admins, sign-in, sessions, roles
   Modules/Imaging/           ProcessImage job: photo sizes with NetVips
   Modules/Content/           content schema: page-builder pages, navigation and offers
+  Modules/Shipping/          shipping schema: pincode serviceability (fake provider until Shiprocket in M5)
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
   Shared/StyleStore.Web/            Problem details with stable codes, public rate limit, response caching and ETags
   StyleStore.Migrations/            EF Core migrations and the design-time context factory
 tests/StyleStore.UnitTests/  xUnit tests
 web/                         Next.js storefront and /admin
+  app/(store)/               store pages; app/admin/ the admin panel
+  components/ui/             store design system (button, chip, sheet, price, picture, toast, ...)
+  components/blocks|listing|product|store/   home blocks, listing grid and sheets, product page, shell and account
+  lib/store/                 store data: cached server fetches, browser fetches, filter URL state, types
 deploy/                      docker-compose.dev.yml (local), docker-compose.yml + Caddyfile (server)
 .github/workflows/           ci.yml, deploy-staging.yml (manual)
 ```
