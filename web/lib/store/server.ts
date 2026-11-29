@@ -54,13 +54,13 @@ export async function getNavigation(): Promise<Navigation> {
   return result.ok && result.data ? result.data : { menu: [], offers: [] };
 }
 
-/** A published page (home, campaigns, policies), or null when there is none with that key. */
-export async function getPage(key: string): Promise<StorePage | null> {
+/** A published page (home, campaigns, policies); page is null when there is none with that key (or the API is down). */
+export async function getPage(key: string): Promise<{ page: StorePage | null; reachable: boolean }> {
   "use cache";
   cacheTag(`page:${key}`, ...(key === "home" ? ["home", "catalog"] : []));
   const result = await get<StorePage>(`/api/v1/content/pages/${encodeURIComponent(key)}`);
   lifetime(result);
-  return result.ok ? result.data : null;
+  return { page: result.ok ? result.data : null, reachable: result.ok };
 }
 
 /** Title, breadcrumb and subcategories of a listing slug; null when the slug is unknown (or the API is down). */

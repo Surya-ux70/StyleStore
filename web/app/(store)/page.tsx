@@ -21,7 +21,7 @@ export default function HomePage() {
 }
 
 async function HomeBlocks() {
-  const page = await getPage("home");
+  const { page } = await getPage("home");
   if (!page || page.blocks.length === 0) {
     // Nothing published yet: show the newest products rather than an empty page.
     return (
