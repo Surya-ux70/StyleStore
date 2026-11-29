@@ -26,6 +26,7 @@ public static class CatalogModule
         services.AddScoped<ProductListing>();
         services.AddScoped<ProductDetails>();
         services.AddScoped<SearchSuggestions>();
+        services.AddScoped<ListingInfo>();
         services.AddScoped<ProductAdmin>();
         services.AddScoped<VariantMatrix>();
         services.AddScoped<MediaAdmin>();

@@ -51,6 +51,7 @@ Check it works:
 - http://localhost:5080/api/v1/catalog/ping returns `{"module":"catalog","status":"ok"}`
 - http://localhost:5080/api/v1/catalog/products?category=shirts&size=M&colour=black&sort=price_asc lists products (filters: `category`, `collection`, `q`, `size`, `colour`, `fit`, `priceMin`, `priceMax` in paise; `sort`: `newest`, `price_asc`, `price_desc`, `popular`; `limit` up to 60; `cursor` from `nextCursor`). Run the worker once after seeding so the filters have data
 - http://localhost:5080/api/v1/catalog/facets?category=shirts returns filter counts for the same filters
+- http://localhost:5080/api/v1/catalog/listings/shirts returns what a listing page shows above the grid: `kind` (category or collection), `title`, the `breadcrumb` of parent categories and the subcategory `children` that have products (404 for an unknown slug)
 - http://localhost:5080/api/v1/catalog/products/{slug} returns the product page data; /api/v1/catalog/products/{id}/availability returns live price and stock (`in_stock`, `low` with a `left` count, or `out`)
 - http://localhost:5080/api/v1/search/suggest?q=jea returns up to 8 product and category suggestions; http://localhost:5080/api/v1/content/navigation returns the menu (categories, then collections)
 - http://localhost:3000 shows the store placeholder; http://localhost:3000/admin is the admin panel (create the first admin below)

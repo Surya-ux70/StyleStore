@@ -36,6 +36,12 @@ internal static class CatalogEndpoints
                 : Results.Ok(await listing.FacetsAsync(request.Filters, ct));
         }).CachePublicly();
 
+        // What the listing page at /collections/[slug] shows above the grid (title, breadcrumb, subcategory chips).
+        group.MapGet("/listings/{slug}", async (string slug, ListingInfo listings, CancellationToken ct) =>
+            await listings.GetAsync(slug, ct) is { } info
+                ? Results.Ok(info)
+                : ApiProblems.NotFound("Listing not found")).CachePublicly();
+
         group.MapGet("/products/{slug}", async (string slug, ProductDetails details, CancellationToken ct) =>
             await details.GetBySlugAsync(slug, ct) is { } product
                 ? Results.Ok(product)
