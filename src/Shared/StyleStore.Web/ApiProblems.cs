@@ -17,6 +17,9 @@ public static class ApiErrorCodes
     public const string Unauthenticated = "UNAUTHENTICATED";
     public const string SmsUnavailable = "SMS_UNAVAILABLE";
 
+    // Not in the LLD list either: the shipping provider is down and no saved answer exists for the pincode.
+    public const string ShippingUnavailable = "SHIPPING_UNAVAILABLE";
+
     // From the LLD list (sign-in).
     public const string OtpInvalid = "OTP_INVALID";
     public const string OtpExpired = "OTP_EXPIRED";

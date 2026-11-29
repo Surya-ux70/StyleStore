@@ -1700,6 +1700,55 @@ namespace StyleStore.Migrations.Migrations
                     b.ToTable("outbox_messages", "platform");
                 });
 
+            modelBuilder.Entity("StyleStore.Shipping.Domain.Pincode", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("char(6)")
+                        .HasColumnName("pincode");
+
+                    b.Property<string>("City")
+                        .HasColumnType("text")
+                        .HasColumnName("city");
+
+                    b.Property<bool>("Cod")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cod");
+
+                    b.Property<int?>("EtaDaysMax")
+                        .HasColumnType("integer")
+                        .HasColumnName("eta_days_max");
+
+                    b.Property<int?>("EtaDaysMin")
+                        .HasColumnType("integer")
+                        .HasColumnName("eta_days_min");
+
+                    b.Property<DateTimeOffset>("RefreshedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refreshed_at");
+
+                    b.Property<decimal?>("RtoRate")
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("rto_rate");
+
+                    b.Property<bool>("Serviceable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("serviceable");
+
+                    b.Property<string>("StateCode")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("state_code");
+
+                    b.HasKey("Code")
+                        .HasName("pk_pincodes");
+
+                    b.ToTable("pincodes", "shipping", t =>
+                        {
+                            t.HasCheckConstraint("ck_pincodes_eta", "eta_days_min IS NULL OR eta_days_max IS NULL OR eta_days_min <= eta_days_max");
+
+                            t.HasCheckConstraint("ck_pincodes_pincode", "pincode ~ '^[1-9][0-9]{5}$'");
+                        });
+                });
+
             modelBuilder.Entity("StyleStore.Catalog.Domain.Category", b =>
                 {
                     b.HasOne("StyleStore.Catalog.Domain.Category", "Parent")

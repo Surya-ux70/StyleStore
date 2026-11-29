@@ -20,6 +20,7 @@ public class CachingAndProblemsTests
     [InlineData("/api/v1/search/suggest?q=jea")]
     [InlineData("/api/v1/content/navigation")]
     [InlineData("/api/v1/catalog/listings/shirts")]
+    [InlineData("/api/v1/shipping/serviceability?pincode=560001")]
     [InlineData("PRODUCT")]
     public async Task Cached_routes_carry_cache_control_and_an_etag(string path)
     {

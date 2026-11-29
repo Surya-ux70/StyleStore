@@ -13,5 +13,6 @@
     <ProjectReference Include="..\Modules\Platform\StyleStore.Platform\StyleStore.Platform.csproj" />
     <ProjectReference Include="..\Modules\Identity\StyleStore.Identity\StyleStore.Identity.csproj" />
     <ProjectReference Include="..\Modules\Content\StyleStore.Content\StyleStore.Content.csproj" />
+    <ProjectReference Include="..\Modules\Shipping\StyleStore.Shipping\StyleStore.Shipping.csproj" />
   </ItemGroup>
 </Project>

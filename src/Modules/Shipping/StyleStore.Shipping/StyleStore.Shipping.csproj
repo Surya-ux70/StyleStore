@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\StyleStore.SharedKernel\StyleStore.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\Shared\StyleStore.Persistence\StyleStore.Persistence.csproj" />
+    <ProjectReference Include="..\..\..\Shared\StyleStore.Web\StyleStore.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="StyleStore.UnitTests" />
+    <InternalsVisibleTo Include="StyleStore.IntegrationTests" />
+  </ItemGroup>
+</Project>

@@ -8,6 +8,7 @@ using StyleStore.Inventory;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.SharedKernel;
+using StyleStore.Shipping;
 using StyleStore.Storage;
 using StyleStore.Web;
 
@@ -54,6 +55,7 @@ builder.Services.AddInventory();
 builder.Services.AddPlatform();
 builder.Services.AddIdentity();
 builder.Services.AddContent();
+builder.Services.AddShipping();
 builder.Services.AddIdentityAuth();
 builder.Services.AddObjectStorage();
 
@@ -96,6 +98,7 @@ app.MapInventory();
 app.MapIdentity();
 app.MapPlatform();
 app.MapContent();
+app.MapShipping();
 app.MapDevStorage();
 
 app.Run();

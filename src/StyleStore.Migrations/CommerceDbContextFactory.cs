@@ -7,6 +7,7 @@ using StyleStore.Inventory.Infrastructure;
 using StyleStore.Persistence;
 using StyleStore.Platform.Infrastructure;
 using StyleStore.SharedKernel;
+using StyleStore.Shipping.Infrastructure;
 
 namespace StyleStore.Migrations;
 
@@ -26,6 +27,7 @@ public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<Comme
         new PlatformModelContribution(),
         new IdentityModelContribution(),
         new ContentModelContribution(),
+        new ShippingModelContribution(),
     ];
 
     public static CommerceDbContext Create(string connectionString)
