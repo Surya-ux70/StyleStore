@@ -8,6 +8,7 @@ import { OfferStrip } from "@/components/store/OfferStrip";
 import { SearchOverlay } from "@/components/store/SearchOverlay";
 import { ShellProvider } from "@/components/store/ShellProvider";
 import { TopBar } from "@/components/store/TopBar";
+import { WishlistProvider } from "@/components/store/WishlistProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getNavigation } from "@/lib/store/server";
 
@@ -34,43 +35,52 @@ async function NavLinks() {
 }
 
 /** The store shell (LLD page anatomy): offer strip, sticky top bar, page, footer, phone tab bar, menu drawer and search. */
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default function StoreLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <CustomerProvider>
       <ToastProvider>
-        <ShellProvider>
-          <a href="#main" className="sr-only z-50 bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
-            Skip to content
-          </a>
-          <Suspense fallback={null}>
-            <Offers />
-          </Suspense>
-          <TopBar
-            desktopNav={
-              <Suspense fallback={null}>
-                <NavLinks />
-              </Suspense>
-            }
-          />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <Suspense fallback={<Tabs pathname={null} />}>
-            <BottomTabs />
-          </Suspense>
-          {/* Until the menu arrives the sheets still open, just without categories. */}
-          <Suspense
-            fallback={
-              <>
-                <MenuDrawer menu={[]} />
-                <SearchOverlay menu={[]} />
-              </>
-            }
-          >
-            <Sheets />
-          </Suspense>
-        </ShellProvider>
+        <WishlistProvider>
+          <ShellProvider>
+            <a
+              href="#main"
+              className="sr-only z-50 bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              Skip to content
+            </a>
+            <Suspense fallback={null}>
+              <Offers />
+            </Suspense>
+            <TopBar
+              desktopNav={
+                <Suspense fallback={null}>
+                  <NavLinks />
+                </Suspense>
+              }
+            />
+            <main id="main" className="flex-1">
+              {children}
+            </main>
+            <Footer />
+            <Suspense fallback={<Tabs pathname={null} />}>
+              <BottomTabs />
+            </Suspense>
+            {/* Until the menu arrives the sheets still open, just without categories. */}
+            <Suspense
+              fallback={
+                <>
+                  <MenuDrawer menu={[]} />
+                  <SearchOverlay menu={[]} />
+                </>
+              }
+            >
+              <Sheets />
+            </Suspense>
+          </ShellProvider>
+        </WishlistProvider>
       </ToastProvider>
     </CustomerProvider>
   );

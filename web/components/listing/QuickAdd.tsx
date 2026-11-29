@@ -6,6 +6,7 @@ import { addToBag, BagNotReadyError } from "@/lib/store/bag";
 import { fetchAvailability, fetchProductDetail } from "@/lib/store/client";
 import type { Availability, ProductCard, ProductDetail } from "@/lib/store/types";
 import { colourFromParam, displayPrice, sizeOptions } from "@/lib/store/variants";
+import { NotifyMe } from "../product/NotifyMe";
 import { ColourSwatches, SizeSelector } from "../product/Pickers";
 import { Button } from "../ui/Button";
 import { Picture } from "../ui/Picture";
@@ -118,10 +119,8 @@ export function QuickAdd({ card }: { card: ProductCard }) {
                 />
               )}
               <SizeSelector options={options} selected={size} onSelect={setSize} />
-              {chosen?.stock === "out" ? (
-                <Button block size="lg" disabled>
-                  Sold out
-                </Button>
+              {chosen?.stock === "out" && chosen.variantId ? (
+                <NotifyMe key={chosen.variantId} variantId={chosen.variantId} size={chosen.size} />
               ) : (
                 <Button block size="lg" onClick={add} disabled={!chosen?.variantId} busy={busy}>
                   {chosen ? "Add to bag" : "Choose a size"}

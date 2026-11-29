@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/lib/api";
 import type { FacetResult, ProductCard as Card, ProductPage } from "@/lib/store/types";
-import { ToastProvider } from "../ui/Toast";
+import { StoreProviders } from "../store/StoreProviders";
 import { ListingView } from "./ListingView";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -31,9 +31,9 @@ const initial: ProductPage = { items: [card(1), card(2)], nextCursor: "c1", tota
 
 function renderListing() {
   return render(
-    <ToastProvider>
+    <StoreProviders>
       <ListingView scope={{ category: "shirts" }} initial={initial} initialFacets={facets} pathname="/collections/shirts" />
-    </ToastProvider>,
+    </StoreProviders>,
   );
 }
 
@@ -49,17 +49,21 @@ describe("ListingView", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  const calls = () => fetchMock.mock.calls.map(([url]) => String(url));
+  // The shopper is signed out: /api/v1/me answers 401 whatever the test serves.
+  const route = (handler: (url: string) => Promise<Response>) =>
+    fetchMock.mockImplementation(async (url: string) => (url === "/api/v1/me" ? json({ code: "UNAUTHENTICATED" }, 401) : handler(url)));
+  const calls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((u) => u !== "/api/v1/me");
 
   it("shows the server's first page without fetching anything", () => {
+    route(async () => json({}));
     renderListing();
     expect(screen.getByRole("link", { name: /Shirt 1/ })).toHaveAttribute("href", "/products/shirt-1");
     expect(screen.getByText("30 products")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(calls()).toEqual([]);
   });
 
   it("filters by size M, keeps it when the sort changes, and keeps the URL shareable", async () => {
-    fetchMock.mockImplementation(async (url: string) => {
+    route(async (url: string) => {
       if (url.includes("limit=1&") || url.endsWith("limit=1")) return json({ items: [card(9)], nextCursor: null, total: 12 });
       if (url.startsWith("/api/v1/catalog/facets")) return json(facets);
       if (url.includes("sort=price_asc")) return json({ items: [card(5), card(6)], nextCursor: null, total: 12 });
@@ -87,7 +91,7 @@ describe("ListingView", () => {
 
   it("applies filters from a shared link once the page has loaded", async () => {
     window.history.replaceState(null, "", "/collections/shirts?colour=navy&sort=price_desc");
-    fetchMock.mockImplementation(async (url: string) => (url.startsWith("/api/v1/catalog/facets") ? json(facets) : json({ items: [card(7)], nextCursor: null, total: 1 })));
+    route(async (url: string) => (url.startsWith("/api/v1/catalog/facets") ? json(facets) : json({ items: [card(7)], nextCursor: null, total: 1 })));
     renderListing();
 
     expect(await screen.findByRole("link", { name: /Shirt 7/ })).toBeInTheDocument();
@@ -96,7 +100,7 @@ describe("ListingView", () => {
   });
 
   it("loads the next page with the cursor and appends it", async () => {
-    fetchMock.mockResolvedValue(json({ items: [card(3)], nextCursor: null, total: 30 }));
+    route(async () => json({ items: [card(3)], nextCursor: null, total: 30 }));
     renderListing();
 
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
@@ -109,22 +113,23 @@ describe("ListingView", () => {
 
   it("offers to clear filters when nothing matches, and a retry when loading fails", async () => {
     window.history.replaceState(null, "", "/collections/shirts?size=XXL");
-    fetchMock.mockImplementation(async (url: string) => (url.startsWith("/api/v1/catalog/facets") ? json(facets) : json({ items: [], nextCursor: null, total: 0 })));
+    route(async (url: string) => (url.startsWith("/api/v1/catalog/facets") ? json(facets) : json({ items: [], nextCursor: null, total: 0 })));
     renderListing();
 
     await userEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
     expect(window.location.search).toBe("");
     expect(screen.getByRole("link", { name: /Shirt 1/ })).toBeInTheDocument(); // back to the first page, already loaded
 
-    fetchMock.mockReset();
-    fetchMock.mockRejectedValueOnce(new TypeError("offline")).mockRejectedValueOnce(new TypeError("offline"));
+    route(async () => {
+      throw new TypeError("offline");
+    });
     await userEvent.click(screen.getByRole("button", { name: /Sort/ }));
     await userEvent.click(screen.getByRole("radio", { name: "Popular" }));
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("opens quick add, loads sizes and explains the bag opens soon", async () => {
-    fetchMock.mockImplementation(async (url: string) => {
+    route(async (url: string) => {
       if (url === "/api/v1/catalog/products/shirt-1")
         return json({ id: "p1", slug: "shirt-1", title: "Shirt 1", colours: [{ id: "c1", name: "Navy", swatchHex: "#000080" }], sizes: ["M", "L"], variants: [{ id: "v1", colourId: "c1", size: "M" }, { id: "v2", colourId: "c1", size: "L" }], media: [] });
       if (url === "/api/v1/catalog/products/p1/availability")
@@ -136,7 +141,7 @@ describe("ListingView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Quick add Shirt 1" }));
     const sheet = screen.getByRole("dialog", { name: "Choose your size" });
     await userEvent.click(await within(sheet).findByRole("button", { name: "L, sold out" }));
-    expect(within(sheet).getByRole("button", { name: "Sold out" })).toBeDisabled();
+    expect(within(sheet).getByRole("button", { name: "Notify me when size L is back" })).toBeInTheDocument();
 
     await userEvent.click(within(sheet).getByRole("button", { name: "M, only 2 left" }));
     expect(within(sheet).getByText("10% off")).toBeInTheDocument(); // live price of size M

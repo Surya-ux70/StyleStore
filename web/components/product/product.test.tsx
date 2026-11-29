@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plainText } from "@/lib/format";
 import type { DetailMedia, ProductDetail } from "@/lib/store/types";
-import { ToastProvider } from "../ui/Toast";
+import { StoreProviders } from "../store/StoreProviders";
 import { photosFor } from "./Gallery";
 import { PincodeCheck } from "./PincodeCheck";
 import { ProductClient } from "./ProductClient";
@@ -76,11 +76,11 @@ describe("ProductClient", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  const renderPage = (extra: Partial<React.ComponentProps<typeof ProductClient>> = {}) =>
+  const renderPage = () =>
     render(
-      <ToastProvider>
-        <ProductClient product={product} {...extra} />
-      </ToastProvider>,
+      <StoreProviders>
+        <ProductClient product={product} />
+      </StoreProviders>,
     );
 
   it("shows the title and static price first, then live stock per size", async () => {
@@ -119,10 +119,10 @@ describe("ProductClient", () => {
     expect(await screen.findByText(/bag and checkout open soon/i)).toBeInTheDocument();
   });
 
-  it("offers the sold-out choice instead of Add to bag for a sold-out size", async () => {
-    renderPage({ soldOut: (variantId, size) => <button type="button">Notify me about {size} ({variantId})</button> });
+  it("offers notify me instead of Add to bag for a sold-out size", async () => {
+    renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "S, sold out" }));
-    expect(screen.getAllByRole("button", { name: "Notify me about S (v-navy-s)" })).toHaveLength(2); // desktop and phone bars
+    expect(screen.getAllByRole("button", { name: "Notify me when size S is back" })).toHaveLength(2); // desktop and phone bars
     expect(screen.queryByRole("button", { name: "Add to bag" })).not.toBeInTheDocument();
   });
 
@@ -138,9 +138,9 @@ describe("ProductClient", () => {
 
   it("hides the size picker for a one-size product", () => {
     render(
-      <ToastProvider>
+      <StoreProviders>
         <ProductClient product={{ ...product, sizes: ["Free"], variants: [{ id: "v1", colourId: "navy", size: "Free" }], sizeChart: null }} />
-      </ToastProvider>,
+      </StoreProviders>,
     );
     expect(screen.queryByRole("group", { name: "Size" })).not.toBeInTheDocument();
   });

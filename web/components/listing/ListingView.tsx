@@ -5,6 +5,7 @@ import { fetchFacets, fetchProducts } from "@/lib/store/client";
 import { activeFilterCount, apiQuery, filtersUrl, parseFilters, SORTS, type Filters, type ListingScope, type SortKey } from "@/lib/store/filters";
 import { replaceUrl, useLocationSearch } from "@/lib/store/location";
 import type { FacetResult, ProductCard as Card, ProductPage } from "@/lib/store/types";
+import { WishlistButton } from "../store/WishlistButton";
 import { Button } from "../ui/Button";
 import { ProductGridSkeleton } from "../ui/Skeleton";
 import { FilterSheet } from "./FilterSheet";
@@ -28,8 +29,6 @@ type Props = {
   keep?: Record<string, string>;
   /** What to show when nothing matches without filters. */
   empty?: React.ReactNode;
-  /** Card overlays (wishlist heart), added by the page. */
-  cardActions?: (card: Card) => React.ReactNode;
 };
 
 /**
@@ -37,7 +36,7 @@ type Props = {
  * Load more button. Filters and sort live in the URL, so a filtered page can be shared; the server renders the unfiltered
  * first page and the browser fetches anything else.
  */
-export function ListingView({ scope, initial, initialFacets, pathname, defaultSort = "newest", keep, empty, cardActions }: Props) {
+export function ListingView({ scope, initial, initialFacets, pathname, defaultSort = "newest", keep, empty }: Props) {
   const search = useLocationSearch();
   const filters = useMemo(() => parseFilters(search), [search]);
   const sort = filters.sort ?? defaultSort;
@@ -169,7 +168,7 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
                   actions={
                     <>
                       <QuickAdd card={card} />
-                      {cardActions?.(card)}
+                      <WishlistButton productId={card.id} title={card.title} />
                     </>
                   }
                 />

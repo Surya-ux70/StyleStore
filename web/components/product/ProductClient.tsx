@@ -10,7 +10,9 @@ import { colourFromParam, displayPrice, sizeOptions } from "@/lib/store/variants
 import { Button } from "../ui/Button";
 import { Price } from "../ui/Price";
 import { useToast } from "../ui/Toast";
+import { WishlistButton } from "../store/WishlistButton";
 import { Gallery, photosFor } from "./Gallery";
+import { NotifyMe } from "./NotifyMe";
 import { PincodeCheck } from "./PincodeCheck";
 import { ColourSwatches, SizeSelector } from "./Pickers";
 import { SizeGuide } from "./SizeGuide";
@@ -21,10 +23,6 @@ type Props = {
   breadcrumb?: React.ReactNode;
   /** Offers and details under the buy box (server-rendered). */
   children?: React.ReactNode;
-  /** Wishlist heart beside the title. */
-  titleAction?: React.ReactNode;
-  /** What to show for a sold-out size instead of Add to bag ("notify me"). */
-  soldOut?: (variantId: string, size: string) => React.ReactNode;
 };
 
 /**
@@ -32,7 +30,7 @@ type Props = {
  * the gallery and the URL (?colour=navy), size chips with live stock, size guide, Add to bag / Buy now (sticky on
  * phones) and the pincode check. The page itself stays static: price and stock come from /availability after load.
  */
-export function ProductClient({ product, breadcrumb, children, titleAction, soldOut }: Props) {
+export function ProductClient({ product, breadcrumb, children }: Props) {
   const toast = useToast();
   const search = useLocationSearch();
   const colour = colourFromParam(product.colours, new URLSearchParams(search).get("colour"), colourParam);
@@ -85,7 +83,7 @@ export function ProductClient({ product, breadcrumb, children, titleAction, sold
     }
   };
 
-  const soldOutChoice = selected?.stock === "out" && selected.variantId ? soldOut?.(selected.variantId, selected.size) : null;
+  const soldOutChoice = selected?.stock === "out" && selected.variantId ? <NotifyMe key={selected.variantId} variantId={selected.variantId} size={selected.size} /> : null;
   const buttons = (
     <div className="flex gap-2">
       <Button size="lg" className="flex-1" onClick={() => add(false)} busy={busy}>
@@ -108,7 +106,7 @@ export function ProductClient({ product, breadcrumb, children, titleAction, sold
             {product.brand && <p className="text-xs font-semibold tracking-widest text-grey-500 uppercase">{product.brand.name}</p>}
             <h1 className="text-xl leading-snug font-medium md:text-2xl">{product.title}</h1>
           </div>
-          {titleAction}
+          <WishlistButton productId={product.id} title={product.title} variant="page" />
         </div>
         <div>
           <Price priceMinor={price.priceMinor} compareAtMinor={price.compareAtMinor} size="lg" />

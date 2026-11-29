@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ProductCard as Card, StoreBlock } from "@/lib/store/types";
 import { ProductCard } from "../listing/ProductCard";
+import { StoreProviders } from "../store/StoreProviders";
 import { Blocks } from "./Blocks";
 import { HeroCarousel } from "./HeroCarousel";
 
@@ -104,7 +105,7 @@ describe("Blocks", () => {
 describe("ProductRail", () => {
   it("shows the collection's products with a View all link, and nothing when it is empty", async () => {
     getProducts.mockResolvedValueOnce({ items: [card], nextCursor: null, total: 1 });
-    render(await ProductRail({ title: "New drops", href: "/collections/new-drops", query: "collection=new-drops&limit=8" }));
+    render(<StoreProviders>{await ProductRail({ title: "New drops", href: "/collections/new-drops", query: "collection=new-drops&limit=8" })}</StoreProviders>);
     expect(getProducts).toHaveBeenCalledWith("collection=new-drops&limit=8");
     expect(screen.getByRole("heading", { name: "New drops" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute("href", "/collections/new-drops");

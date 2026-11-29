@@ -1,5 +1,6 @@
 import { getProducts } from "@/lib/store/server";
 import { ProductCard } from "../listing/ProductCard";
+import { WishlistButton } from "../store/WishlistButton";
 import { ProductCardSkeleton } from "../ui/Skeleton";
 import { SectionTitle } from "./SectionTitle";
 
@@ -21,7 +22,7 @@ export async function ProductRail({ title, href, query, excludeId }: { title: st
       <ul className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4 md:gap-4 md:px-0">
         {items.map((card) => (
           <li key={card.id} className="w-[44vw] shrink-0 snap-start md:w-[30vw] lg:w-[calc((100%-3rem)/4)]">
-            <ProductCard card={card} sizes={RAIL_SIZES} />
+            <ProductCard card={card} sizes={RAIL_SIZES} actions={<WishlistButton productId={card.id} title={card.title} />} />
           </li>
         ))}
       </ul>
