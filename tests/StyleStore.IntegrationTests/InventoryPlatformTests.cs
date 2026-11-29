@@ -16,7 +16,7 @@ public class InventoryPlatformTests(PostgresFixture db)
     // ---- schema shape ---------------------------------------------------------------------
 
     [Theory]
-    [InlineData("inventory", "movements,reservations,stock")]
+    [InlineData("inventory", "movements,reservations,stock,stock_alerts")]
     [InlineData("platform", "audit_log,idempotency_keys,jobs,outbox_messages")]
     public async Task Tables_exist_in_each_schema(string schema, string expected)
     {

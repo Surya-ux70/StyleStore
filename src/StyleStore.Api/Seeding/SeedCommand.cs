@@ -23,7 +23,7 @@ public static class SeedCommand
         "TRUNCATE TABLE catalog.variant_facets, catalog.collection_products, catalog.product_categories, " +
         "catalog.media, catalog.variants, catalog.colours, catalog.products, catalog.collections, " +
         "catalog.categories, catalog.size_charts, catalog.brands, " +
-        "inventory.stock, inventory.reservations, inventory.movements, platform.outbox_messages " +
+        "inventory.stock, inventory.reservations, inventory.movements, inventory.stock_alerts, platform.outbox_messages " +
         "RESTART IDENTITY";
 
     /// <summary>Returns null when <paramref name="args"/> is not the seed command; otherwise the process exit code.</summary>

@@ -137,6 +137,32 @@ public sealed class ProductListing(NpgsqlDataSource dataSource, ProductSearch se
         ]);
     }
 
+    /// <summary>
+    /// Cards for the given products in the given order, skipping any that are not active (wishlist, later "complete the
+    /// look"). Unlike the listing, sold-out products are included; the price is the cheapest active variant's.
+    /// </summary>
+    public async Task<IReadOnlyList<ProductCard>> CardsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
+        var rows = (await conn.QueryAsync<Row>(new CommandDefinition(
+            """
+            SELECT p.id AS Id, p.slug AS Slug, p.title AS Title, m.price_minor AS PriceMinor, m.compare_at_minor AS CompareAtMinor
+              FROM catalog.products p
+              JOIN LATERAL (SELECT v.price_minor, v.compare_at_minor FROM catalog.variants v
+                             WHERE v.product_id = p.id AND v.is_active
+                             ORDER BY v.price_minor, v.id LIMIT 1) m ON true
+             WHERE p.id = ANY(@ids) AND p.status = 'active'
+            """, new { ids = ids.Distinct().ToArray() }, cancellationToken: cancellationToken))).ToDictionary(r => r.Id);
+
+        var ordered = ids.Distinct().Where(rows.ContainsKey).Select(id => rows[id]).ToList();
+        return await BuildCardsAsync(conn, ordered, cancellationToken);
+    }
+
     private static List<FacetValue> ToValues(IEnumerable<FacetRow> rows) =>
         rows.Select(r => new FacetValue(r.Value, r.Label, r.Count)).ToList();
 

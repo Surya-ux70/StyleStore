@@ -89,6 +89,8 @@ dotnet ef database update --project src/StyleStore.Migrations   # uses Connectio
 
 With `Sms__Provider=Console` (the default in `.env.example`) no real SMS is sent: the code is printed in the API log as `[DEV SMS] ... OTP=123456`. The flow, under `/api/v1/auth`: `GET /csrf` (returns a token and sets the `ss_csrf` cookie), then `POST /otp/request {"phone":"98765 43210"}` and `POST /otp/verify {"requestId":"...","code":"123456"}`, both with the token in an `X-CSRF-Token` header. Verify sets the `ss_session` cookie (HTTP-only, SameSite=Lax, 30 days, renewed on use) and returns the customer. `GET /me` and `PATCH /me` (name, email, savedSizes) need that cookie; `POST /logout` ends it. Every POST, PATCH and DELETE needs the CSRF header. Cookies are `Secure` except in Development; override with `Auth__CookieSecure`. In staging and production set `Sms__Provider=Msg91` with its key and DLT template, or the API refuses to start.
 
+With that cookie, `/api/v1/account/wishlist` lists saved products as cards (`GET`, newest first; products no longer sold come back with `product: null`), `POST {productId}` saves one and `DELETE /{productId}` removes it. `POST /api/v1/account/stock-alerts {variantId}` asks to hear when a sold-out size is back; the alert is emailed, so a customer without an email gets a validation error on `email` and the store asks for it. The worker's `NotifyBackInStock` job checks every minute and emails each waiting customer once.
+
 ### First admin
 
 ```bash

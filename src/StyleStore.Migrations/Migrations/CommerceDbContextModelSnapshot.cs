@@ -1375,6 +1375,28 @@ namespace StyleStore.Migrations.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StyleStore.Identity.Domain.WishlistItem", b =>
+                {
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("CustomerId", "ProductId")
+                        .HasName("pk_wishlist_items");
+
+                    b.ToTable("wishlist_items", "identity");
+                });
+
             modelBuilder.Entity("StyleStore.Inventory.Domain.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1421,6 +1443,36 @@ namespace StyleStore.Migrations.Migrations
 
                             t.HasCheckConstraint("ck_reservations_status", "status IN ('active','committed','released')");
                         });
+                });
+
+            modelBuilder.Entity("StyleStore.Inventory.Domain.StockAlert", b =>
+                {
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.HasKey("CustomerId", "VariantId")
+                        .HasName("pk_stock_alerts");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_stock_alerts_pending")
+                        .HasFilter("notified_at IS NULL");
+
+                    b.ToTable("stock_alerts", "inventory");
                 });
 
             modelBuilder.Entity("StyleStore.Inventory.Domain.StockItem", b =>
@@ -1953,6 +2005,28 @@ namespace StyleStore.Migrations.Migrations
                         .HasConstraintName("fk_sessions_customers_customer_id");
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("StyleStore.Identity.Domain.WishlistItem", b =>
+                {
+                    b.HasOne("StyleStore.Identity.Domain.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_wishlist_items_customers_customer_id");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("StyleStore.Inventory.Domain.StockAlert", b =>
+                {
+                    b.HasOne("StyleStore.Catalog.Domain.Variant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_alerts_variants_variant_id");
                 });
 
             modelBuilder.Entity("StyleStore.Inventory.Domain.StockItem", b =>

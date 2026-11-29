@@ -4,10 +4,10 @@ namespace StyleStore.Identity.Auth;
 
 public static class AuthConstants
 {
-    public const string CustomerScheme = "CustomerSession";
+    public const string CustomerScheme = CustomerAuthorization.Scheme;
 
     /// <summary>Authorization policy for endpoints that need a signed-in customer.</summary>
-    public const string CustomerPolicy = "Customer";
+    public const string CustomerPolicy = CustomerAuthorization.Policy;
 
     public const string SessionCookie = "ss_session";
     public const string CsrfCookie = "ss_csrf";

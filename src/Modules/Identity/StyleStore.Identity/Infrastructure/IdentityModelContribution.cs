@@ -45,6 +45,15 @@ public sealed class IdentityModelContribution : IModelContribution
             e.HasIndex(x => new { x.Ip, x.CreatedAt }).HasDatabaseName("ix_otp_ip");
         });
 
+        // Not in the LLD's schema block (which lists only the API): agreed for M4.
+        modelBuilder.Entity<WishlistItem>(e =>
+        {
+            e.ToTable("wishlist_items", Schema);
+            e.HasKey(x => new { x.CustomerId, x.ProductId });
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<CustomerSession>(e =>
         {
             e.ToTable("sessions", Schema);

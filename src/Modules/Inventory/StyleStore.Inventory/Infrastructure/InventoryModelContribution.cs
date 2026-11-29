@@ -53,6 +53,20 @@ public sealed class InventoryModelContribution : IModelContribution
             e.HasIndex(x => x.CheckoutSessionId);
         });
 
+        // Not in the LLD's schema block (which lists only POST /account/stock-alerts): agreed for M4. The customer lives in
+        // the identity schema; like the reservations' references it is a lookup column, not a declared foreign key.
+        modelBuilder.Entity<StockAlert>(e =>
+        {
+            e.ToTable("stock_alerts", Schema);
+            e.HasKey(x => new { x.CustomerId, x.VariantId });
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.HasIndex(x => x.VariantId).HasFilter("notified_at IS NULL").HasDatabaseName("ix_stock_alerts_pending");
+            e.HasOne(CatalogVariantEntity, null)
+                .WithMany()
+                .HasForeignKey(nameof(StockAlert.VariantId))
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<StockMovement>(e =>
         {
             e.ToTable("movements", Schema);
