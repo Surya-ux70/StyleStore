@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 import { emptySlide, type Block, type BlockData, type GridItem, type HeroSlide } from "@/lib/admin/blocks";
 import { flattenCategories, type AdminCategory } from "@/lib/admin/types";
 import { mediaUrl } from "@/lib/media";
 import { MediaPicker } from "../media/MediaPicker";
-import { Button, Select, TextInput } from "../ui/Form";
+import { Button, Select, TextArea, TextInput } from "../ui/Form";
 
 export type Choices = { categories: AdminCategory[]; collections: { id: string; title: string }[] };
 
@@ -22,6 +23,37 @@ function ImageField({ label, value, error, onPick }: { label: string; value: str
         <Button onClick={onPick}>{value ? "Change" : "Choose"}</Button>
       </div>
       {error && <p className="text-xs text-sale">{error}</p>}
+    </div>
+  );
+}
+
+/** A Markdown text block (about and policy pages) with a preview of what the store shows. */
+function TextBlockFields({ data, err, onChange }: { data: BlockData["text"]; err: (path: string) => string | undefined; onChange: (data: BlockData["text"]) => void }) {
+  const [previewing, setPreviewing] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <TextInput label="Heading (optional)" value={data.title ?? ""} onChange={(e) => onChange({ ...data, title: e.target.value })} error={err("title")} maxLength={80} />
+      <div className="flex gap-2" role="group" aria-label="Text view">
+        <Button aria-pressed={!previewing} onClick={() => setPreviewing(false)}>
+          Write
+        </Button>
+        <Button aria-pressed={previewing} onClick={() => setPreviewing(true)}>
+          Preview
+        </Button>
+      </div>
+      {previewing ? (
+        <div className="rounded-md border border-line p-3 text-sm [&_a]:underline [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2" data-testid="text-preview">{data.markdown.trim() ? <ReactMarkdown>{data.markdown}</ReactMarkdown> : <p className="text-muted">Nothing to preview yet.</p>}</div>
+      ) : (
+        <TextArea
+          label="Text"
+          rows={12}
+          value={data.markdown}
+          onChange={(e) => onChange({ ...data, markdown: e.target.value })}
+          error={err("markdown")}
+          maxLength={20000}
+          hint="Markdown: ## Heading, **bold**, - list item, [link text](/collections/shirts). Replace anything in [brackets]."
+        />
+      )}
     </div>
   );
 }
@@ -123,6 +155,11 @@ export function BlockFields({ block, choices, errors, onChange }: { block: Block
           <TextInput label="Link (optional)" value={data.href ?? ""} onChange={(e) => onChange({ ...data, href: e.target.value })} error={err("href")} />
         </div>
       );
+      break;
+    }
+    case "text": {
+      const data = block.data;
+      fields = <TextBlockFields data={data} err={err} onChange={onChange} />;
       break;
     }
     case "image_grid": {

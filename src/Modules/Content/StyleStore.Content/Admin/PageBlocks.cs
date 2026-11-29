@@ -22,8 +22,9 @@ public static class BlockTypes
     public const string LooksRail = "looks_rail";
     public const string OfferStrip = "offer_strip";
     public const string ImageGrid = "image_grid";
+    public const string Text = "text";
 
-    public static readonly string[] All = [Hero, CategoryTiles, ProductRail, LooksRail, OfferStrip, ImageGrid];
+    public static readonly string[] All = [Hero, CategoryTiles, ProductRail, LooksRail, OfferStrip, ImageGrid, Text];
 }
 
 /// <summary>
@@ -34,13 +35,16 @@ public static class BlockTypes
 /// <item>product_rail: {title, collectionId, limit} (limit 4–24, default 12);</item>
 /// <item>looks_rail: {title, limit} (2–12, default 6; looks arrive in M7);</item>
 /// <item>offer_strip: {text, href?};</item>
-/// <item>image_grid: {title?, columns, items: [{imageKey, alt, caption?, href?}]} (columns 2–4, 1–8 items).</item>
+/// <item>image_grid: {title?, columns, items: [{imageKey, alt, caption?, href?}]} (columns 2–4, 1–8 items);</item>
+/// <item>text: {title?, markdown} (up to 20,000 characters; the store renders Markdown without raw HTML), for about and policy pages.</item>
 /// </list>
 /// Image keys must be processed photos from the media library; links are store paths ("/collections/new") or https URLs.
 /// </summary>
 public sealed partial class PageBlocks(NpgsqlDataSource dataSource)
 {
     public const int MaxBlocks = 30;
+
+    public const int MaxMarkdown = 20_000;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -195,6 +199,7 @@ public sealed partial class PageBlocks(NpgsqlDataSource dataSource)
                 BlockTypes.ProductRail => ProductRail(data, $"{at}.data"),
                 BlockTypes.LooksRail => new { title = Required(data, "title", 60, $"{at}.data"), limit = Number(data, "limit", 2, 12, 6, $"{at}.data") },
                 BlockTypes.OfferStrip => new { text = Required(data, "text", 120, $"{at}.data"), href = Link(data, "href", required: false, $"{at}.data") },
+                BlockTypes.Text => new { title = Optional(data, "title", 80, $"{at}.data"), markdown = Required(data, "markdown", MaxMarkdown, $"{at}.data") },
                 _ => ImageGrid(data, $"{at}.data"),
             };
             return tidy is null ? null : new PageBlock(id, type, JsonSerializer.SerializeToElement(tidy, Json), startsAt, endsAt);

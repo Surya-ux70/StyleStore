@@ -144,6 +144,9 @@ public class AdminContentApiTests(PostgresFixture db)
         Assert.True((await Bad(new { type = "image_grid", data = new { columns = 5, items = new[] { new { imageKey = photo, alt = "a" } } } })).TryGetProperty("blocks[0].data.columns", out _));
         Assert.True((await Bad(new { type = "offer_strip", data = new { text = "Sale" }, startsAt = "2026-12-02T00:00:00Z", endsAt = "2026-12-01T00:00:00Z" })).TryGetProperty("blocks[0].endsAt", out _));
         Assert.True((await Bad(new { type = "offer_strip", data = new { text = "Sale" }, startsAt = "next friday" })).TryGetProperty("blocks[0].startsAt", out _));
+        Assert.True((await Bad(new { type = "text", data = new { title = "Policy" } })).TryGetProperty("blocks[0].data.markdown", out _));
+        Assert.True((await Bad(new { type = "text", data = new { markdown = new string('a', 20_001) } })).TryGetProperty("blocks[0].data.markdown", out _));
+        Assert.True((await Bad(new { type = "text", data = new { title = new string('t', 81), markdown = "Hi" } })).TryGetProperty("blocks[0].data.title", out _));
         var id = Guid.NewGuid();
         Assert.True((await Bad(new { id, type = "offer_strip", data = new { text = "A" } }, new { id, type = "offer_strip", data = new { text = "B" } })).TryGetProperty("blocks", out _));
         Assert.True((await Errors(await browser.SendAsync(HttpMethod.Put, $"{Admin}/pages/{key}", new { title = "T" }))).TryGetProperty("blocks", out _));
@@ -188,6 +191,32 @@ public class AdminContentApiTests(PostgresFixture db)
         Assert.Equal(new[] { "Always", "Weekend only" }, Texts(await Ok(await api.NewBrowser().GetAsync($"{Public}/pages/{key}"))));
         Assert.Equal(now.AddHours(50).ToUnixTimeSeconds(), (await TestDb.ScalarAsync<DateTime>(db.ConnectionString, "SELECT next_change_at FROM content.pages WHERE key = @key", ("key", key))).ToUnixTimeSecondsUtc());
         Assert.Equal(2, await TestDb.ScalarAsync<long>(db.ConnectionString, "SELECT count(*) FROM platform.outbox_messages WHERE type = 'ContentChanged' AND payload::text LIKE '%page:' || @key || '%'", ("key", key)));
+    }
+
+    [Fact]
+    public async Task A_text_block_keeps_its_markdown_and_the_policy_pages_start_as_drafts()
+    {
+        await using var api = new AuthApi(db.ConnectionString);
+        var browser = await SignedIn(api);
+        var key = await NewPageAsync(browser, Token());
+        const string markdown = "## Returns\n\n- Within **7 days**\n- [Start a return](/account)";
+
+        await Ok(await browser.SendAsync(HttpMethod.Put, $"{Admin}/pages/{key}", new { title = "Returns", blocks = new object[] { new { type = "text", data = new { title = " Our promise ", markdown } } } }));
+        await Ok(await browser.PostAsync($"{Admin}/pages/{key}/publish"));
+
+        var block = (await Ok(await api.NewBrowser().GetAsync($"{Public}/pages/{key}"))).GetProperty("blocks")[0];
+        Assert.Equal("text", block.GetProperty("type").GetString());
+        Assert.Equal("Our promise", block.GetProperty("data").GetProperty("title").GetString());
+        Assert.Equal(markdown, block.GetProperty("data").GetProperty("markdown").GetString());
+
+        foreach (var policy in new[] { "about", "contact", "shipping-policy", "returns-policy", "privacy-policy", "terms" })
+        {
+            var page = await Ok(await browser.GetAsync($"{Admin}/pages/{policy}"));
+            Assert.Equal(JsonValueKind.Null, page.GetProperty("publishedAt").ValueKind);
+            Assert.Equal("text", page.GetProperty("draftBlocks")[0].GetProperty("type").GetString());
+            Assert.StartsWith("## ", page.GetProperty("draftBlocks")[0].GetProperty("data").GetProperty("markdown").GetString());
+            Assert.Equal(HttpStatusCode.NotFound, (await api.NewBrowser().GetAsync($"{Public}/pages/{policy}")).StatusCode);
+        }
     }
 
     [Fact]

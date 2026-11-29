@@ -5,7 +5,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { BLOCK_LABELS, blockErrors, fromLocalInput, newBlock, newBlockId, scheduleState, summary, toLocalInput, type Block, type BlockType } from "@/lib/admin/blocks";
+import { BLOCK_LABELS, blockErrors, firstLine, fromLocalInput, newBlock, newBlockId, scheduleState, summary, toLocalInput, type Block, type BlockType } from "@/lib/admin/blocks";
 import { fieldErrors, firstProblem } from "@/lib/admin/errors";
 import { mediaUrl } from "@/lib/media";
 import { Badge, StatusBadge } from "../ui/Badge";
@@ -256,6 +256,8 @@ function PreviewRow({ block }: { block: PreviewBlock }) {
     body = <p className="rounded bg-foreground px-3 py-1 text-white">{String(data.text)}</p>;
   } else if (block.type === "image_grid") {
     body = <p>{(data.items as unknown[]).length} images</p>;
+  } else if (block.type === "text") {
+    body = <p>{String(data.title ?? "") || firstLine(String(data.markdown ?? ""))}</p>;
   } else {
     body = <p>{String(data.title)}</p>;
   }

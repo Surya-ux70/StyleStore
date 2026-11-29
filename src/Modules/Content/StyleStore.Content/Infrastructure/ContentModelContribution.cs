@@ -28,6 +28,7 @@ public sealed class ContentModelContribution : IModelContribution
             e.HasData(
                 new Page { Key = Page.Home, Title = "Home", BlocksJson = "[]", DraftBlocksJson = "[]", UpdatedAt = new DateTimeOffset(2026, 11, 28, 0, 0, 0, TimeSpan.Zero) },
                 new Page { Key = Page.Navigation, Title = "Navigation", BlocksJson = "{}", DraftBlocksJson = "{}", UpdatedAt = new DateTimeOffset(2026, 11, 28, 0, 0, 0, TimeSpan.Zero) });
+            e.HasData(StaticPages.Seed());
         });
     }
 }

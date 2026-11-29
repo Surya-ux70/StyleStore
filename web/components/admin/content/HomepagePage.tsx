@@ -16,7 +16,7 @@ import { PageEditor } from "./PageEditor";
 
 type PageRow = { key: string; title: string; publishedAt: string | null; updatedAt: string; hasUnpublishedChanges: boolean; blockCount: number };
 
-/** Homepage and campaign pages (build plan 7.5), plus the menu and offer strip. The page and tab are kept in the URL. */
+/** Homepage, campaign and policy pages (build plan 7.5, M4), plus the menu and offer strip. The page and tab are kept in the URL. */
 export function HomepagePage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -44,7 +44,7 @@ export function HomepagePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Homepage and campaigns</h1>
+      <h1 className="text-2xl font-bold">Homepage and pages</h1>
       <div role="tablist" aria-label="Content" className="flex gap-1 border-b border-line">
         {[
           { id: "pages", label: "Pages" },
@@ -66,12 +66,12 @@ export function HomepagePage() {
               <button key={p.key} type="button" aria-current={p.key === selected ? "page" : undefined} onClick={() => go({ page: p.key })} className={`flex flex-col items-start rounded-md px-3 py-2 text-left text-sm ${p.key === selected ? "bg-foreground text-white" : "hover:bg-neutral-100"}`}>
                 <span className="font-semibold">{p.title}</span>
                 <span className="text-xs opacity-75">
-                  /{p.key === "home" ? "" : p.key} · {p.publishedAt ? (p.hasUnpublishedChanges ? "changes to publish" : "live") : "not published"}
+                  {p.key === "home" ? "/" : `/pages/${p.key}`} · {p.publishedAt ? (p.hasUnpublishedChanges ? "changes to publish" : "live") : "not published"}
                 </span>
               </button>
             ))}
             <Button onClick={() => setCreating(true)} className="mt-2">
-              New campaign page
+              New page
             </Button>
           </nav>
           <div>
@@ -115,10 +115,10 @@ function NewPageDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
   };
 
   return (
-    <Modal title="New campaign page" onClose={onClose}>
+    <Modal title="New page" onClose={onClose}>
       <form onSubmit={create} className="flex flex-col gap-3">
         <TextInput label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title?.[0]} />
-        <TextInput label="Address" value={key} onChange={(e) => setKey(e.target.value)} error={errors.key?.[0]} hint="Lower-case words with hyphens, e.g. diwali-sale." />
+        <TextInput label="Address" value={key} onChange={(e) => setKey(e.target.value)} error={errors.key?.[0]} hint="Lower-case words with hyphens, e.g. diwali-sale. The page opens at /pages/ followed by this." />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary">

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/lib/api";
-import { blockErrors, fromLocalInput, newBlock, newBlockId, scheduleState, summary, toLocalInput } from "@/lib/admin/blocks";
+import { blockErrors, firstLine, fromLocalInput, newBlock, newBlockId, scheduleState, summary, toLocalInput } from "@/lib/admin/blocks";
 import { MediaPicker, pickKey } from "../media/MediaPicker";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
 import { ToastProvider } from "../ui/Toasts";
@@ -29,6 +29,13 @@ describe("block helpers", () => {
     expect(summary(newBlock("hero", "b2"))).toBe("1 slide");
     expect(summary(newBlock("image_grid", "b3"))).toBe("1 images in 2 columns");
     expect(newBlockId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("summarises a text block by its heading or its first line", () => {
+    expect(newBlock("text", "t1").data).toEqual({ title: "", markdown: "" });
+    expect(summary({ ...newBlock("text", "t2"), data: { title: "", markdown: "\n\n## Shipping policy\n\n- We deliver" } } as never)).toBe("Shipping policy");
+    expect(summary({ ...newBlock("text", "t3"), data: { title: "Our promise", markdown: "## Returns" } } as never)).toBe("Our promise");
+    expect(firstLine("x".repeat(80))).toHaveLength(60);
   });
 
   it("converts schedule times and tells where a block is in its schedule", () => {
@@ -172,5 +179,43 @@ describe("page builder", () => {
       ],
       offers: [{ text: "Free shipping above ₹999", href: null }],
     });
+  });
+});
+
+describe("text block", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    resetCsrfToken();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("writes Markdown, previews it and saves it with the page", async () => {
+    const about: AdminPage = { ...home, key: "about", title: "About us" };
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/admin/pages/about" && init?.method === "GET") return json(about);
+      if (url === "/api/v1/auth/csrf") return json({ token: "csrf" });
+      if (url === "/api/v1/admin/pages/about" && init?.method === "PUT") return json({ ...about, draftBlocks: JSON.parse(String(init.body)).blocks });
+      throw new Error(url);
+    });
+    renderAdmin(<PageEditor pageKey="about" choices={choices} onChanged={vi.fn()} />);
+
+    await screen.findByText("Never published");
+    await userEvent.selectOptions(screen.getByLabelText("Add a block"), "text");
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    await userEvent.type(screen.getByLabelText("Text"), "## Our story{enter}{enter}Made in **Tiruppur**.");
+    await userEvent.click(within(screen.getByRole("group", { name: "Text view" })).getByRole("button", { name: "Preview" }));
+
+    const preview = screen.getByTestId("text-preview");
+    expect(within(preview).getByRole("heading", { name: "Our story" })).toBeInTheDocument();
+    expect(within(preview).getByText("Tiruppur").tagName).toBe("STRONG");
+
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => u === "/api/v1/admin/pages/about" && i?.method === "PUT")).toBe(true));
+    const sent = JSON.parse(fetchMock.mock.calls.find(([u, i]) => u === "/api/v1/admin/pages/about" && i?.method === "PUT")![1].body);
+    expect(sent.blocks[0]).toMatchObject({ type: "text", data: { markdown: "## Our story\n\nMade in **Tiruppur**." } });
   });
 });

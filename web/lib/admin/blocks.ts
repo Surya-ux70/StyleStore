@@ -13,6 +13,7 @@ export type BlockData = {
   looks_rail: { title: string; limit: number };
   offer_strip: { text: string; href?: string | null };
   image_grid: { title?: string | null; columns: number; items: GridItem[] };
+  text: { title?: string | null; markdown: string };
 };
 
 export type BlockType = keyof BlockData;
@@ -26,6 +27,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   looks_rail: "Looks rail",
   offer_strip: "Offer strip",
   image_grid: "Image grid",
+  text: "Text",
 };
 
 export const emptySlide = (): HeroSlide => ({ desktopImageKey: "", mobileImageKey: "", alt: "", headline: "", href: "" });
@@ -55,6 +57,8 @@ export function newBlock(type: BlockType, id: string): Block {
       return { ...base, type, data: { text: "", href: "" } };
     case "image_grid":
       return { ...base, type, data: { title: "", columns: 2, items: [{ imageKey: "", alt: "" }] } };
+    case "text":
+      return { ...base, type, data: { title: "", markdown: "" } };
   }
 }
 
@@ -72,7 +76,19 @@ export function summary(block: Block): string {
       return block.data.text;
     case "image_grid":
       return `${block.data.items.length} images in ${block.data.columns} columns`;
+    case "text":
+      return block.data.title || firstLine(block.data.markdown);
   }
+}
+
+/** The first line of Markdown without its heading marks, cut to 60 characters. */
+export function firstLine(markdown: string): string {
+  const line =
+    markdown
+      .split("\n")
+      .map((l) => l.replace(/^#+\s*/, "").trim())
+      .find((l) => l.length > 0) ?? "";
+  return line.length > 60 ? `${line.slice(0, 59)}…` : line;
 }
 
 /** "2026-12-01T09:30" in the browser's time zone, for <input type="datetime-local">. */
