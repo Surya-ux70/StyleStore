@@ -33,9 +33,10 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
 
-  /* Set by next/font in app/layout.tsx: a condensed bold display face and a neutral grotesk for body text. */
-  --font-display: var(--font-oswald), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Set by next/font in app/layout.tsx: a condensed bold display face and a neutral grotesk for body text. "Rupee" (below)
+     comes first so the rupee sign alone is drawn from a system font. */
+  --font-display: "Rupee", var(--font-oswald), "Arial Narrow", sans-serif;
+  --font-sans: "Rupee", var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   /* Type scale: 12 / 14 / 16 / 20 / 28 / 40 px. */
   --text-display: 2.5rem;
@@ -91,6 +92,16 @@
       opacity: 0.55;
     }
   }
+}
+
+/*
+ * The rupee sign (U+20B9) is not in the Latin subset of Inter or Oswald. Without this face every price would download
+ * Inter's 84 KB latin-ext file at top priority (hurting LCP on product pages); system fonts that have the sign draw it.
+ */
+@font-face {
+  font-family: "Rupee";
+  src: local("Roboto"), local("Noto Sans"), local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  unicode-range: U+20B9;
 }
 
 body {

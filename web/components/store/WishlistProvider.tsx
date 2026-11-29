@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { addToWishlist, fetchWishlist, removeFromWishlist } from "@/lib/store/client";
 import { useToast } from "../ui/Toast";
 import { useCustomer } from "./CustomerProvider";
-import { LoginSheet } from "./LoginSheet";
+import { LazyLoginSheet } from "./LazyLoginSheet";
 
 type WishlistState = {
   /** True once the signed-in shopper's saved products are known (always true for guests). */
@@ -78,7 +78,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   return (
     <WishlistContext.Provider value={value}>
       {children}
-      <LoginSheet
+      <LazyLoginSheet
         open={pending !== null}
         title="Sign in to save your wishlist"
         onClose={() => setPending(null)}

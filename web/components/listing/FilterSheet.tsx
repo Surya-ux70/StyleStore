@@ -92,7 +92,7 @@ function OpenFilterSheet({ onClose, scope, applied, facets, onApply }: Props) {
               <legend className="mb-2 text-sm font-semibold uppercase">{TITLES[facet.key]}</legend>
               <div className="flex flex-wrap gap-2">
                 {values.map((v) => (
-                  <Chip key={v.value} label={`${v.label} (${v.count})`} aria-label={`${v.label}, ${v.count} products`} selected={chosen.includes(v.value)} onClick={() => pick(v.value)} />
+                  <Chip key={v.value} label={`${v.label} (${v.count})`} selected={chosen.includes(v.value)} onClick={() => pick(v.value)} />
                 ))}
               </div>
             </fieldset>

@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import { requestStockAlert } from "@/lib/store/client";
 import { useCustomer, type Customer } from "../store/CustomerProvider";
-import { LoginSheet } from "../store/LoginSheet";
+import { LazyLoginSheet } from "../store/LazyLoginSheet";
 import { Button } from "../ui/Button";
 
 type Phase = { step: "idle" } | { step: "email" } | { step: "done"; email: string | null } | { step: "error"; message: string };
@@ -107,7 +107,7 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
           {phase.message}
         </p>
       )}
-      <LoginSheet
+      <LazyLoginSheet
         open={signingIn}
         title="Sign in to get a back-in-stock alert"
         onClose={() => setSigningIn(false)}

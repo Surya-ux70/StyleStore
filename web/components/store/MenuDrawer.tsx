@@ -9,7 +9,7 @@ import { Picture } from "../ui/Picture";
 import { Sheet } from "../ui/Sheet";
 import { useCustomer } from "./CustomerProvider";
 import { ChevronIcon, HeartIcon, SparkIcon, UserIcon } from "./icons";
-import { LoginSheet } from "./LoginSheet";
+import { LazyLoginSheet } from "./LazyLoginSheet";
 import { useShell } from "./ShellProvider";
 
 /**
@@ -121,7 +121,7 @@ export function MenuDrawer({ menu }: { menu: MenuItem[] }) {
           </div>
         </nav>
       </Sheet>
-      <LoginSheet open={signingIn} onClose={() => setSigningIn(false)} onSignedIn={setCustomer} />
+      <LazyLoginSheet open={signingIn} onClose={() => setSigningIn(false)} onSignedIn={setCustomer} />
     </>
   );
 }

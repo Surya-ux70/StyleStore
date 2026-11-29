@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatIndianMobile } from "@/lib/phone";
 import { useCustomer } from "./CustomerProvider";
-import { LoginSheet } from "./LoginSheet";
+import { LazyLoginSheet } from "./LazyLoginSheet";
 
 /** Top-bar account control: "Sign in" opens the login sheet; when signed in, a small menu with the number and "Sign out". */
 export function AccountMenu() {
@@ -21,7 +21,7 @@ export function AccountMenu() {
         <button type="button" onClick={() => setSheetOpen(true)} className="text-sm font-semibold">
           Sign in
         </button>
-        <LoginSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onSignedIn={setCustomer} />
+        <LazyLoginSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onSignedIn={setCustomer} />
       </>
     );
   }

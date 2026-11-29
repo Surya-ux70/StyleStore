@@ -53,7 +53,7 @@ export function SizeSelector({ options, selected, onSelect, legend = "Size", act
             selected={option.size === selected}
             unavailable={option.stock === "out"}
             onClick={() => onSelect(option.size)}
-            aria-label={option.stock === "out" ? `${option.size}, sold out` : option.stock === "low" && option.left ? `${option.size}, only ${option.left} left` : option.size}
+            srText={option.stock === "out" ? "sold out" : option.stock === "low" && option.left ? "only" : undefined}
           />
         ))}
       </div>

@@ -16,6 +16,9 @@ export type Filters = {
   sort: SortKey | null;
 };
 
+/** Products per listing page (the API allows up to 60). Shared by server pages and the listing view. */
+export const PAGE_SIZE = 24;
+
 export const EMPTY_FILTERS: Filters = { sizes: [], colours: [], fits: [], priceMin: null, priceMax: null, sort: null };
 
 export const SORTS: { key: SortKey; label: string }[] = [

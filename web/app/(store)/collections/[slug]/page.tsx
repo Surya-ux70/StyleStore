@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ListingHeader } from "@/components/listing/ListingHeader";
-import { ListingView, PAGE_SIZE } from "@/components/listing/ListingView";
+import { ListingView } from "@/components/listing/ListingView";
 import { ProductGridSkeleton, Skeleton } from "@/components/ui/Skeleton";
-import { apiQuery, EMPTY_FILTERS, type ListingScope } from "@/lib/store/filters";
+import { apiQuery, EMPTY_FILTERS, PAGE_SIZE, type ListingScope } from "@/lib/store/filters";
 import { getFacets, getListingInfo, getListingSlugsForBuild, getProducts } from "@/lib/store/server";
 
 /** Used when the API cannot be reached at build time; Next.js needs at least one value with Cache Components. */

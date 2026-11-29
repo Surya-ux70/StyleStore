@@ -88,8 +88,8 @@ describe("ProductClient", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Oxford Shirt" })).toBeInTheDocument();
     expect(screen.getByText("₹1,299")).toBeInTheDocument();
 
-    expect(await screen.findByRole("button", { name: "S, sold out" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "M, only 2 left" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "S sold out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "M only 2 left" })).toBeInTheDocument();
     expect(screen.getByText("23% off")).toBeInTheDocument(); // the colour's cheapest live price
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
   });
@@ -112,7 +112,7 @@ describe("ProductClient", () => {
     await userEvent.click(addButton);
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a size first.");
 
-    await userEvent.click(await screen.findByRole("button", { name: "M, only 2 left" }));
+    await userEvent.click(await screen.findByRole("button", { name: "M only 2 left" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("Hurry, only 2 left in M.")).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "Add to bag" })[0]);
@@ -121,7 +121,7 @@ describe("ProductClient", () => {
 
   it("offers notify me instead of Add to bag for a sold-out size", async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "S, sold out" }));
+    await userEvent.click(await screen.findByRole("button", { name: "S sold out" }));
     expect(screen.getAllByRole("button", { name: "Notify me when size S is back" })).toHaveLength(2); // desktop and phone bars
     expect(screen.queryByRole("button", { name: "Add to bag" })).not.toBeInTheDocument();
   });

@@ -73,7 +73,7 @@ describe("ListingView", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
     const sheet = screen.getByRole("dialog", { name: "Filters" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "M, 12 products" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "M (12)" }));
     await userEvent.click(await within(sheet).findByRole("button", { name: "Show 12 products" }));
 
     expect(window.location.pathname + window.location.search).toBe("/collections/shirts?size=M");
@@ -140,10 +140,10 @@ describe("ListingView", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Quick add Shirt 1" }));
     const sheet = screen.getByRole("dialog", { name: "Choose your size" });
-    await userEvent.click(await within(sheet).findByRole("button", { name: "L, sold out" }));
+    await userEvent.click(await within(sheet).findByRole("button", { name: "L sold out" }));
     expect(within(sheet).getByRole("button", { name: "Notify me when size L is back" })).toBeInTheDocument();
 
-    await userEvent.click(within(sheet).getByRole("button", { name: "M, only 2 left" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "M only 2 left" }));
     expect(within(sheet).getByText("10% off")).toBeInTheDocument(); // live price of size M
     await userEvent.click(within(sheet).getByRole("button", { name: "Add to bag" }));
     expect(await screen.findByText(/bag and checkout open soon/i)).toBeInTheDocument();

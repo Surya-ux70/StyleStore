@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analytics, rupees } from "@/lib/analytics";
 import { fetchFacets, fetchProducts } from "@/lib/store/client";
-import { activeFilterCount, apiQuery, filtersUrl, parseFilters, SORTS, type Filters, type ListingScope, type SortKey } from "@/lib/store/filters";
+import { activeFilterCount, apiQuery, filtersUrl, PAGE_SIZE, parseFilters, SORTS, type Filters, type ListingScope, type SortKey } from "@/lib/store/filters";
 import { replaceUrl, useLocationSearch } from "@/lib/store/location";
 import type { FacetResult, ProductCard as Card, ProductPage } from "@/lib/store/types";
 import { WishlistButton } from "../store/WishlistButton";
@@ -13,8 +13,6 @@ import { FilterSheet } from "./FilterSheet";
 import { ProductCard } from "./ProductCard";
 import { QuickAdd } from "./QuickAdd";
 import { SortSheet } from "./SortSheet";
-
-export const PAGE_SIZE = 24;
 
 type Data = { key: string; items: Card[]; nextCursor: string | null; total: number; facets: FacetResult };
 
@@ -169,6 +167,7 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
 
       {!loading && !failed && shown.items.length > 0 && (
         <>
+          <h2 className="sr-only">Products</h2>
           <ul className="grid grid-cols-2 gap-x-2 gap-y-6 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4">
             {shown.items.map((card, i) => (
               <li key={card.id}>

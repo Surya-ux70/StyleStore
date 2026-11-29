@@ -74,7 +74,7 @@ describe("SearchOverlay", () => {
     renderOverlay();
 
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    const sheet = screen.getByRole("dialog", { name: "Search" });
+    const sheet = await screen.findByRole("dialog", { name: "Search" });
     expect(within(sheet).getByRole("searchbox", { name: "Search products" })).toHaveFocus();
     expect(within(sheet).getByRole("button", { name: "linen" })).toBeInTheDocument();
     expect(within(sheet).getByRole("link", { name: "Jeans" })).toHaveAttribute("href", "/collections/jeans");
@@ -88,7 +88,7 @@ describe("SearchOverlay", () => {
   it("goes to the results page on Enter and remembers the search", async () => {
     renderOverlay();
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    await userEvent.type(screen.getByRole("searchbox"), "denim jacket{enter}");
+    await userEvent.type(await screen.findByRole("searchbox"), "denim jacket{enter}");
 
     expect(push).toHaveBeenCalledWith("/search?q=denim%20jacket");
     expect(readRecent()).toEqual(["denim jacket"]);
@@ -98,7 +98,7 @@ describe("SearchOverlay", () => {
   it("does not ask for suggestions for a single letter", async () => {
     renderOverlay();
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    await userEvent.type(screen.getByRole("searchbox"), "o");
+    await userEvent.type(await screen.findByRole("searchbox"), "o");
     await new Promise((r) => setTimeout(r, 300));
     expect(fetchMock).not.toHaveBeenCalled();
   });

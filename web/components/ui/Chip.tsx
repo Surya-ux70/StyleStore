@@ -7,10 +7,12 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   unavailable?: boolean;
   /** A small note under the label, e.g. "2 left". */
   note?: string;
+  /** Words for screen readers only, read after the label (e.g. "sold out"); the visible text stays the start of the name. */
+  srText?: string;
 };
 
 /** A toggle chip for sizes and filters. Its state is announced with aria-pressed. */
-export function Chip({ label, selected = false, unavailable = false, note, className = "", type = "button", ...props }: ChipProps) {
+export function Chip({ label, selected = false, unavailable = false, note, srText, className = "", type = "button", ...props }: ChipProps) {
   return (
     <button
       type={type}
@@ -24,6 +26,8 @@ export function Chip({ label, selected = false, unavailable = false, note, class
       {...props}
     >
       <span>{label}</span>
+      {srText && <span className="sr-only">{srText}</span>}
+      {note && " "}
       {note && <span className={`text-[10px] leading-3 font-semibold no-underline ${selected ? "text-paper" : "text-sale"}`}>{note}</span>}
     </button>
   );

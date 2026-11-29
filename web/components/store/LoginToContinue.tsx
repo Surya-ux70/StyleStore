@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCustomer } from "./CustomerProvider";
-import { LoginSheet } from "./LoginSheet";
+import { LazyLoginSheet } from "./LazyLoginSheet";
 
 /**
  * Shows its children only to a signed-in shopper; everyone else sees "Login to continue" with the sign-in sheet.
@@ -27,7 +27,7 @@ export function LoginToContinue({ children, reason = "to continue" }: { children
       <button type="button" onClick={() => setOpen(true)} className="rounded-md bg-foreground px-4 py-2 font-semibold text-background">
         Login
       </button>
-      <LoginSheet open={open} onClose={() => setOpen(false)} onSignedIn={setCustomer} title={`Login ${reason}`} />
+      <LazyLoginSheet open={open} onClose={() => setOpen(false)} onSignedIn={setCustomer} title={`Login ${reason}`} />
     </div>
   );
 }

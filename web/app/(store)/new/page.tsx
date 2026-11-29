@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ListingHeader } from "@/components/listing/ListingHeader";
-import { ListingView, PAGE_SIZE } from "@/components/listing/ListingView";
+import { ListingView } from "@/components/listing/ListingView";
 import { ProductGridSkeleton } from "@/components/ui/Skeleton";
-import { apiQuery, EMPTY_FILTERS } from "@/lib/store/filters";
+import { apiQuery, EMPTY_FILTERS, PAGE_SIZE } from "@/lib/store/filters";
 import { getFacets, getProducts } from "@/lib/store/server";
 
 export const metadata: Metadata = {
