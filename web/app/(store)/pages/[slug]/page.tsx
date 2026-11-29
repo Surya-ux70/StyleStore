@@ -7,15 +7,18 @@ import { getPage } from "@/lib/store/server";
 
 type SlugProps = { params: Promise<{ slug: string }> };
 
+/** The footer's pages, by key: prerendered, and titled without asking the API (it may be unreachable at build time). */
+const KNOWN = new Map([...COMPANY_LINKS, ...POLICY_LINKS].map((link) => [link.href.replace("/pages/", ""), link.label]));
+
 /** The footer's about, contact and policy pages are prerendered; campaign pages are rendered on their first visit. */
 export function generateStaticParams() {
-  return [...COMPANY_LINKS, ...POLICY_LINKS].map((link) => ({ slug: link.href.replace("/pages/", "") }));
+  return [...KNOWN.keys()].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: SlugProps): Promise<Metadata> {
   const { slug } = await params;
-  const { page } = await getPage(slug);
-  return page ? { title: page.title, alternates: { canonical: `/pages/${slug}` } } : { title: "Not found" };
+  const title = KNOWN.get(slug) ?? (await getPage(slug)).page?.title;
+  return title ? { title, alternates: { canonical: `/pages/${slug}` } } : { title: "Not found" };
 }
 
 /** Policies, about and campaign pages (LLD section 2: /pages/[slug], static, refreshed when the page is published). */
