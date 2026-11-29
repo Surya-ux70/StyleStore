@@ -5,6 +5,7 @@ import { DesktopNav } from "@/components/store/DesktopNav";
 import { Footer } from "@/components/store/Footer";
 import { MenuDrawer } from "@/components/store/MenuDrawer";
 import { OfferStrip } from "@/components/store/OfferStrip";
+import { SearchOverlay } from "@/components/store/SearchOverlay";
 import { ShellProvider } from "@/components/store/ShellProvider";
 import { TopBar } from "@/components/store/TopBar";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -17,9 +18,14 @@ async function Offers() {
   return <OfferStrip offers={offers} />;
 }
 
-async function Drawer() {
+async function Sheets() {
   const { menu } = await getNavigation();
-  return <MenuDrawer menu={menu} />;
+  return (
+    <>
+      <MenuDrawer menu={menu} />
+      <SearchOverlay menu={menu} />
+    </>
+  );
 }
 
 async function NavLinks() {
@@ -27,7 +33,7 @@ async function NavLinks() {
   return <DesktopNav menu={menu} />;
 }
 
-/** The store shell (LLD page anatomy): offer strip, sticky top bar, page, footer, phone tab bar and the menu drawer. */
+/** The store shell (LLD page anatomy): offer strip, sticky top bar, page, footer, phone tab bar, menu drawer and search. */
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <CustomerProvider>
@@ -53,8 +59,16 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
           <Suspense fallback={<Tabs pathname={null} />}>
             <BottomTabs />
           </Suspense>
-          <Suspense fallback={null}>
-            <Drawer />
+          {/* Until the menu arrives the sheets still open, just without categories. */}
+          <Suspense
+            fallback={
+              <>
+                <MenuDrawer menu={[]} />
+                <SearchOverlay menu={[]} />
+              </>
+            }
+          >
+            <Sheets />
           </Suspense>
         </ShellProvider>
       </ToastProvider>

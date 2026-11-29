@@ -19,8 +19,8 @@ type Data = { key: string; items: Card[]; nextCursor: string | null; total: numb
 type Props = {
   scope: ListingScope;
   /** The first page without filters, rendered on the server (what search engines and the first paint see). */
-  initial: ProductPage;
-  initialFacets: FacetResult;
+  initial?: ProductPage;
+  initialFacets?: FacetResult;
   /** The page's path, for shareable filter URLs. */
   pathname: string;
   defaultSort?: SortKey;
@@ -45,8 +45,12 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
 
   // Results by query, so going back to an earlier filter (or to none) shows at once.
   const [pages, setPages] = useState<Record<string, Data>>(() => {
+    if (!initial) {
+      return {};
+    }
+
     const first = apiQuery(scope, { ...parseFilters(""), sort: defaultSort }, { limit: PAGE_SIZE });
-    return { [first]: { key: first, ...initial, facets: initialFacets } };
+    return { [first]: { key: first, ...initial, facets: initialFacets ?? { facets: [] } } };
   });
   const data = pages[key] as Data | undefined;
   const [failedKey, setFailedKey] = useState<string | null>(null);
@@ -76,7 +80,7 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
 
   const loading = !data && failedKey !== key;
   const failed = !data && failedKey === key;
-  const shown: Data = data ?? { key, items: [], nextCursor: null, total: 0, facets: initialFacets };
+  const shown: Data = data ?? { key, items: [], nextCursor: null, total: 0, facets: initialFacets ?? { facets: [] } };
 
   const nextCursor = data?.nextCursor ?? null;
   const loadMore = useCallback(() => {
