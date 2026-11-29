@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AnalyticsScripts } from "@/components/store/AnalyticsScripts";
 import { BottomTabs, Tabs } from "@/components/store/BottomTabs";
 import { CustomerProvider } from "@/components/store/CustomerProvider";
 import { DesktopNav } from "@/components/store/DesktopNav";
@@ -79,6 +80,7 @@ export default function StoreLayout({
             >
               <Sheets />
             </Suspense>
+            <AnalyticsScripts />
           </ShellProvider>
         </WishlistProvider>
       </ToastProvider>

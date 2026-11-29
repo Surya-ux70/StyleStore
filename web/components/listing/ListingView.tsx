@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { analytics, rupees } from "@/lib/analytics";
 import { fetchFacets, fetchProducts } from "@/lib/store/client";
 import { activeFilterCount, apiQuery, filtersUrl, parseFilters, SORTS, type Filters, type ListingScope, type SortKey } from "@/lib/store/filters";
 import { replaceUrl, useLocationSearch } from "@/lib/store/location";
@@ -57,6 +58,7 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
   const [loadingMore, setLoadingMore] = useState(false);
   const [sheet, setSheet] = useState<"filter" | "sort" | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const trackedKey = useRef<string | null>(null);
 
   // A new filter or sort: fetch its first page and facets (state only changes when they arrive).
   const cached = Boolean(data);
@@ -98,6 +100,14 @@ export function ListingView({ scope, initial, initialFacets, pathname, defaultSo
       .catch(() => undefined)
       .finally(() => setLoadingMore(false));
   }, [nextCursor, key, loadingMore, scope, filters, sort]);
+
+  // Analytics: one view_item_list per filter and sort the shopper sees.
+  useEffect(() => {
+    if (data && trackedKey.current !== key) {
+      trackedKey.current = key;
+      analytics.viewItemList(`${pathname}?${key}`, data.items.map((c) => ({ item_id: c.id, item_name: c.title, price: rupees(c.priceMinor) })));
+    }
+  }, [data, key, pathname]);
 
   // Infinite scroll: load the next page when the end of the grid comes near. The button below stays as a fallback.
   useEffect(() => {

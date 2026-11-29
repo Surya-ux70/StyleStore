@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { analytics, rupees } from "@/lib/analytics";
 import { colourParam } from "@/lib/format";
 import { addToBag, BagNotReadyError } from "@/lib/store/bag";
 import { fetchAvailability, fetchProductDetail } from "@/lib/store/client";
@@ -61,6 +62,7 @@ export function QuickAdd({ card }: { card: ProductCard }) {
     setBusy(true);
     try {
       await addToBag(chosen.variantId);
+      analytics.addToCart({ item_id: card.id, item_name: card.title, price: rupees(price.priceMinor), item_variant: chosen.size, quantity: 1 });
       toast.show("Added to your bag.");
       setOpen(false);
     } catch (error) {

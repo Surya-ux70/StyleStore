@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { analytics, rupees } from "@/lib/analytics";
 import { colourParam } from "@/lib/format";
 import { addToBag, BagNotReadyError } from "@/lib/store/bag";
 import { fetchAvailability } from "@/lib/store/client";
@@ -42,6 +43,10 @@ export function ProductClient({ product, breadcrumb, children }: Props) {
   const sizeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    analytics.viewItem({ item_id: product.id, item_name: product.title, price: rupees(product.priceMinor) });
+  }, [product.id, product.title, product.priceMinor]);
+
+  useEffect(() => {
     const controller = new AbortController();
     fetchAvailability(product.id, controller.signal)
       .then(setAvailability)
@@ -75,6 +80,7 @@ export function ProductClient({ product, breadcrumb, children }: Props) {
     setBusy(true);
     try {
       await addToBag(selected.variantId);
+      analytics.addToCart({ item_id: product.id, item_name: product.title, price: rupees(price.priceMinor), item_variant: `${colour?.name ?? ""} / ${selected.size}`, quantity: 1 });
       toast.show(buyNow ? "Taking you to checkout…" : "Added to your bag.");
     } catch (error) {
       toast.show(error instanceof BagNotReadyError ? error.message : "Could not add to the bag. Try again.", error instanceof BagNotReadyError ? "info" : "error");

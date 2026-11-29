@@ -149,3 +149,34 @@ describe("ListingView", () => {
     expect(await screen.findByText(/bag and checkout open soon/i)).toBeInTheDocument();
   });
 });
+
+describe("listing analytics", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string) => (url === "/api/v1/me" ? json({ code: "UNAUTHENTICATED" }, 401) : url.startsWith("/api/v1/catalog/facets") ? json(facets) : json({ items: [card(8)], nextCursor: null, total: 1 })));
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState(null, "", "/collections/shirts");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete window.gtag;
+  });
+
+  it("sends one view_item_list for the first page and one per new sort or filter", async () => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    renderListing();
+    expect(gtag).toHaveBeenCalledTimes(1);
+    expect(gtag.mock.calls[0][1]).toBe("view_item_list");
+    expect(gtag.mock.calls[0][2].items.map((i: { item_id: string }) => i.item_id)).toEqual(["p1", "p2"]);
+
+    await userEvent.click(screen.getByRole("button", { name: /Sort/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Popular" }));
+    await screen.findByRole("link", { name: /Shirt 8/ });
+    expect(gtag).toHaveBeenCalledTimes(2);
+    expect(gtag.mock.calls[1][2].item_list_id).toContain("sort=popular");
+  });
+});
