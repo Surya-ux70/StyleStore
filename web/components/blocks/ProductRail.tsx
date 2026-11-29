@@ -6,9 +6,10 @@ import { SectionTitle } from "./SectionTitle";
 const RAIL_SIZES = "(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 44vw";
 
 /** A horizontal rail of products ("New drops", "Bestsellers") for a catalog query, with a link to the full listing. */
-export async function ProductRail({ title, href, query }: { title: string; href: string; query: string }) {
+export async function ProductRail({ title, href, query, excludeId }: { title: string; href: string; query: string; excludeId?: string }) {
   const page = await getProducts(query);
-  if (page.items.length === 0) {
+  const items = page.items.filter((p) => p.id !== excludeId).slice(0, excludeId ? Math.max(page.items.length - 1, 0) : undefined);
+  if (items.length === 0) {
     return null;
   }
 
@@ -18,7 +19,7 @@ export async function ProductRail({ title, href, query }: { title: string; href:
         <SectionTitle title={title} href={href} />
       </div>
       <ul className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4 md:gap-4 md:px-0">
-        {page.items.map((card) => (
+        {items.map((card) => (
           <li key={card.id} className="w-[44vw] shrink-0 snap-start md:w-[30vw] lg:w-[calc((100%-3rem)/4)]">
             <ProductCard card={card} sizes={RAIL_SIZES} />
           </li>
