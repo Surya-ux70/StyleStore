@@ -1,29 +1,124 @@
 @import "tailwindcss";
 
-/* Design tokens (monochrome store; one accent reserved for sale prices). Final brand tokens come in M4. */
+/*
+ * Design tokens (LLD section 4): a monochrome, editorial store. Ink on paper with a grey scale, one accent for sale prices
+ * and one for success messages. Sharp corners on cards and buttons, 8 px on sheets. The admin uses the same tokens.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #111111;
-  --muted: #6b6b6b;
-  --line: #e4e4e4;
-  --sale: #c8102e;
+  --ink: #000000;
+  --paper: #ffffff;
+  --grey-50: #f5f5f5;
+  --grey-200: #e5e5e5;
+  --grey-500: #737373;
+  --sale: #d92d20;
+  --success: #067647;
+
+  /* Older names, still used across the admin. */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --muted: var(--grey-500);
+  --line: var(--grey-200);
 }
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-grey-50: var(--grey-50);
+  --color-grey-200: var(--grey-200);
+  --color-grey-500: var(--grey-500);
+  --color-sale: var(--sale);
+  --color-success: var(--success);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-sale: var(--sale);
+
+  /* Set by next/font in app/layout.tsx: a condensed bold display face and a neutral grotesk for body text. */
+  --font-display: var(--font-oswald), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Type scale: 12 / 14 / 16 / 20 / 28 / 40 px. */
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.05;
+
+  --radius-sheet: 8px;
+  --container-store: 1440px;
+
+  --animate-sheet-up: sheet-up 220ms ease-out;
+  --animate-sheet-left: sheet-left 220ms ease-out;
+  --animate-sheet-right: sheet-right 220ms ease-out;
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes sheet-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes sheet-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 :focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Horizontal rails and galleries scroll with snap points but show no scroll bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
