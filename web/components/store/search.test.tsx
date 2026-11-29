@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addRecent, clearRecent, MAX_RECENT, readRecent, removeRecent } from "@/lib/store/recent";
 import type { MenuItem } from "@/lib/store/types";
 import { SearchResults } from "../listing/SearchResults";
-import { ToastProvider } from "../ui/Toast";
 import { SearchOverlay } from "./SearchOverlay";
 import { ShellProvider, useShell } from "./ShellProvider";
+import { StoreProviders } from "./StoreProviders";
 
 const push = vi.fn();
 let searchParams = new URLSearchParams();
@@ -118,12 +118,12 @@ describe("SearchResults", () => {
   it("lists matches sorted by relevance with the listing's filters", async () => {
     searchParams = new URLSearchParams("q=linen");
     fetchMock.mockImplementation(async (url: string) =>
-      url.startsWith("/api/v1/catalog/facets") ? json({ facets: [] }) : json({ items: [{ id: "p1", slug: "linen-shirt", title: "Linen Shirt", priceMinor: 149900, compareAtMinor: null, image: null, hoverImage: null, colours: [] }], nextCursor: null, total: 1 }),
+      url === "/api/v1/me" ? json({ code: "UNAUTHENTICATED" }, 401) : url.startsWith("/api/v1/catalog/facets") ? json({ facets: [] }) : json({ items: [{ id: "p1", slug: "linen-shirt", title: "Linen Shirt", priceMinor: 149900, compareAtMinor: null, image: null, hoverImage: null, colours: [] }], nextCursor: null, total: 1 }),
     );
     render(
-      <ToastProvider>
+      <StoreProviders>
         <SearchResults popular={menu} />
-      </ToastProvider>,
+      </StoreProviders>,
     );
 
     expect(screen.getByRole("heading", { name: "Results for “linen”" })).toBeInTheDocument();
@@ -134,11 +134,13 @@ describe("SearchResults", () => {
   it("suggests popular categories when nothing matches", async () => {
     searchParams = new URLSearchParams("q=zzzz");
     window.history.replaceState(null, "", "/search?q=zzzz");
-    fetchMock.mockImplementation(async (url: string) => (url.startsWith("/api/v1/catalog/facets") ? json({ facets: [] }) : json({ items: [], nextCursor: null, total: 0 })));
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/v1/me" ? json({ code: "UNAUTHENTICATED" }, 401) : url.startsWith("/api/v1/catalog/facets") ? json({ facets: [] }) : json({ items: [], nextCursor: null, total: 0 }),
+    );
     render(
-      <ToastProvider>
+      <StoreProviders>
         <SearchResults popular={menu} />
-      </ToastProvider>,
+      </StoreProviders>,
     );
 
     expect(await screen.findByText(/No results for “zzzz”/)).toBeInTheDocument();
