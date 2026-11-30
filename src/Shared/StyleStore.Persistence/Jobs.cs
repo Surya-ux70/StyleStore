@@ -70,6 +70,9 @@ public static class SharedJobs
 
     public static string FinalizeDedupeKey(Guid sessionId) => $"checkout:{sessionId}";
 
+    /// <summary>Sends one SMS through the configured sender (LLD section 15: SendSms, dedupe "{event}:{id}:sms"). Payload: {"to", "template", "variables"}.</summary>
+    public const string SendSms = "SendSms";
+
     public static object RevalidatePayload(params string[] tags) => new { tags };
 }
 

@@ -5,6 +5,18 @@ public enum SmsTemplate
 {
     /// <summary>"Your StyleStore code is ##OTP##". Variable: OTP.</summary>
     Otp,
+
+    /// <summary>Order placed. Variables: NUMBER, AMOUNT (for example "₹1,299"), LINK.</summary>
+    OrderPlaced,
+
+    /// <summary>A COD order waits for the customer to confirm it. Variables: NUMBER, LINK.</summary>
+    OrderNeedsConfirmation,
+
+    /// <summary>An order was cancelled. Variable: NUMBER.</summary>
+    OrderCancelled,
+
+    /// <summary>A payment was refunded because the order could not be placed. Variable: AMOUNT.</summary>
+    PaymentRefunded,
 }
 
 /// <param name="ToPhone">E.164 number, e.g. +919876543210.</param>

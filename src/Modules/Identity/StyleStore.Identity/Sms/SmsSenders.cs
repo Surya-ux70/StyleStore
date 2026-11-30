@@ -33,8 +33,18 @@ public sealed class Msg91SmsSender(HttpClient http, IOptions<SmsOptions> options
         var templateId = message.Template switch
         {
             SmsTemplate.Otp => settings.OtpTemplateId,
+            SmsTemplate.OrderPlaced => settings.OrderPlacedTemplateId,
+            SmsTemplate.OrderNeedsConfirmation => settings.OrderNeedsConfirmationTemplateId,
+            SmsTemplate.OrderCancelled => settings.OrderCancelledTemplateId,
+            SmsTemplate.PaymentRefunded => settings.PaymentRefundedTemplateId,
             _ => throw new NotSupportedException($"No MSG91 template is configured for {message.Template}."),
         };
+        if (string.IsNullOrWhiteSpace(templateId) && message.Template != SmsTemplate.Otp)
+        {
+            // Order messages are optional until their DLT templates are approved; email still goes out.
+            logger.LogWarning("No MSG91 template for {Template}; SMS to {Phone} not sent", message.Template, PhoneNumber.Mask(message.ToPhone));
+            return;
+        }
 
         // MSG91 wants the number with the country code and no plus sign.
         var recipient = new Dictionary<string, string> { ["mobiles"] = message.ToPhone.TrimStart('+') };

@@ -46,6 +46,15 @@ public sealed class SmsOptions
     /// <summary>The DLT-approved OTP template's ID on MSG91.</summary>
     public string OtpTemplateId { get; set; } = "";
 
+    /// <summary>DLT template IDs for order messages (M5). An empty ID means that message is not sent by SMS (logged instead).</summary>
+    public string OrderPlacedTemplateId { get; set; } = "";
+
+    public string OrderNeedsConfirmationTemplateId { get; set; } = "";
+
+    public string OrderCancelledTemplateId { get; set; } = "";
+
+    public string PaymentRefundedTemplateId { get; set; } = "";
+
     /// <summary>The DLT-registered sender ID (header), sent along with the template.</summary>
     public string SenderId { get; set; } = "";
 

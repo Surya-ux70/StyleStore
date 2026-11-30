@@ -23,6 +23,7 @@ public static class NotificationsModule
                 : sp.GetRequiredService<ConsoleEmailSender>());
 
         services.AddScoped<IOutboxHandler, SendEmailHandler>();
+        services.AddJobHandler<SendSmsHandler>(SharedJobs.SendSms, TimeSpan.FromSeconds(30));
         return services;
     }
 }

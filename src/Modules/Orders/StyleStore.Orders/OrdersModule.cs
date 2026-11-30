@@ -22,6 +22,10 @@ public static class OrdersModule
         services.AddScoped<CheckoutService>();
         services.AddScoped<FinalizeCheckout>();
         services.AddScoped<ConfirmCheckout>();
+        services.AddScoped<OrderQueries>();
+        services.AddScoped<IOutboxHandler, OrderPlacedHandler>();
+        services.AddScoped<IOutboxHandler, OrderCancelledHandler>();
+        services.AddScoped<IOutboxHandler, CheckoutRefundedHandler>();
         services.AddJobHandler<FinalizeCheckoutHandler>(SharedJobs.FinalizeCheckout, TimeSpan.FromSeconds(30));
         services.AddJobHandler<ReleaseExpiredReservationsHandler>(ReleaseExpiredReservationsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 1);
         services.AddRecurringJob(ReleaseExpiredReservationsHandler.Type, TimeSpan.FromMinutes(1));
@@ -35,6 +39,7 @@ public static class OrdersModule
     public static IEndpointRouteBuilder MapOrders(this IEndpointRouteBuilder app)
     {
         CheckoutEndpoints.Map(app.MapGroup("/api/v1/checkout").RequireCustomer().RequireRateLimiting(PublicRateLimiting.CheckoutPolicyName).NeverCache());
+        AccountOrderEndpoints.Map(app.MapGroup("/api/v1/account/orders").RequireCustomer().RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 }
