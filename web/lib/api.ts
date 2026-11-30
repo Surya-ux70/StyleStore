@@ -87,13 +87,13 @@ function retryAfterHeader(response: Response): number | undefined {
  */
 export async function api<T = unknown>(
   path: string,
-  options: { method?: Method; body?: unknown; raw?: { body: string; contentType: string } } = {},
+  options: { method?: Method; body?: unknown; raw?: { body: string; contentType: string }; headers?: Record<string, string> } = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
   const unsafe = method !== "GET";
 
   for (let attempt = 0; ; attempt++) {
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
     if (options.raw) {
       headers["Content-Type"] = options.raw.contentType;
     } else if (options.body !== undefined) {
