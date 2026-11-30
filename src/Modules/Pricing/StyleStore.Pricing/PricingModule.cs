@@ -17,6 +17,8 @@ public static class PricingModule
         services.AddSingleton<IModelContribution, PricingModelContribution>();
         services.AddScoped<IPricingEngine, PricingEngine>();
         services.AddScoped<CouponAdmin>();
+        services.AddOptions<TaxOptions>().BindConfiguration(TaxOptions.Section);
+        services.AddSingleton<ITaxCalculator, GstCalculator>();
         return services;
     }
 
