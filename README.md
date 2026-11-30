@@ -11,7 +11,19 @@ The full design (HLD and LLD) and the milestone-by-milestone build plan live in 
 
 ## Status
 
-**M0 (project setup), M1 (database and catalog API), M2 (authentication), M3 (admin panel and photo upload) and M4 (storefront) are done.** Next is **M5: bag, checkout, Razorpay and COD** (see the build plan).
+**M0 (project setup), M1 (database and catalog API), M2 (authentication), M3 (admin panel and photo upload), M4 (storefront) and M5 (bag, checkout, Razorpay and COD) are done.** Next is **M6: orders, shipping, returns and GST invoices** (see the build plan).
+
+M5 gives you: the bag (a guest bag kept by the `ss_cart` cookie and merged into the customer's bag at sign-in; live prices and stock on every change; the drawer on every page and `/bag` with size change, quantity, remove, move to wishlist, free-delivery bar, coupon field and price breakdown), coupons (percent with a cap, flat, free delivery, buy X get Y; minimum order, dates, total and per-customer limits; admin Coupons page with pause and a usage report), store settings in admin (delivery fee rule, default free from ₹999 and ₹79 below; COD rules: COD limit, fee, refused-delivery block, orders per phone per day, confirmation for big or first COD orders), saved addresses (`/account/addresses`, pincode fills city and state), GST per line from configuration (5% for clothing and footwear up to ₹2,500 a piece, 18% above and for everything else; confirm with your accountant), and checkout: `/checkout` (sign in by OTP, address and delivery estimate, pay online first, then COD) → `POST /checkout/sessions` (re-prices on the server, checks the pincode and COD rules, holds stock for 15 minutes with the conditional UPDATE, creates the Razorpay order; `Idempotency-Key` required) → Razorpay Checkout → `POST /checkout/sessions/{id}/confirm` (signature checked with the key secret) → one order in one transaction (`SS-000123`, item snapshots, stock committed, bag emptied, coupon counted, `OrderPlaced` → SMS and email) → `/checkout/success`. The signed Razorpay webhook and the jobs `ReconcilePayments` (15 min), `ReleaseExpiredReservations` (1 min), `CancelUnconfirmedCod` (15 min) and `CleanupExpiredCarts` (daily) cover the rest; a payment that arrives after the stock is gone is refunded in full with an apology.
+
+M5 acceptance was checked on a copy of the M4 database with the API, worker and a fresh web build running, using the built-in fake Razorpay (no keys yet):
+- A UPI payment and a card payment, each confirmed twice at the same moment, made exactly one order each (SS-000011 and SS-000012), with the payment marked captured with its method.
+- Paying and closing the browser: the signed `payment.captured` webhook alone made the order within 1 s (the worker's FinalizeCheckout job). A lost webhook is caught by the 15-minute reconciliation (covered by tests).
+- Two shoppers starting checkout for the last unit at the same moment: one got it, the other saw "Classic Bomber Jacket (XL) just sold out"; stock stayed at 1 on hand, 1 reserved.
+- COD on ₹1,299 with a ₹1,000 COD limit was refused with "Cash on delivery is available on orders up to ₹1,000. Please pay online."; pincode 900001 was refused with "We don't deliver to 900001 yet."
+- Tampering: a claimed total of ₹1 gave PRICE_CHANGED; extra price fields were ignored and the order was charged the server's ₹1,299.
+- In Chrome on a phone: product page → Add to bag → drawer → Checkout → OTP sign-in → new address (delivery by Wed 2 Dec – Thu 3 Dec) → test payment → "Your order is placed" for SS-000015, with the bag empty afterwards.
+- Found and fixed during the checks: the worker could not start because the customer directory and SMS sender were registered only in the API (a test now builds every worker service), and in Development the fake gateway now shares its payments between the API and the worker through a file so webhooks and reconciliation work locally.
+- Still to do with real accounts: run the same checks in Razorpay test mode once keys are set (`Razorpay__KeyId`, `Razorpay__KeySecret`, `Razorpay__WebhookSecret`), and add the DLT template IDs for order SMS.
 
 M4 gives you: the mobile-first store (offer strip, sticky top bar, menu drawer, phone tab bar, footer), the home page from the page builder (hero with phone and desktop photos, category tiles, product rails, offer banners, image grids, text), category and collection listings and New arrivals (2 / 3 / 4 columns, hover or swipe to the second photo, quick add, Filter and Sort sheets with live counts, filters in the URL, infinite scroll with Load more), the product page (swipeable gallery with full-screen pinch zoom, colour swatches that switch photos and the URL, live price and stock, size guide, sticky Add to bag and Buy now, pincode check with delivery dates and COD, offers and details), search (overlay with recent searches and suggestions, results page, no-results help), the wishlist and back-in-stock alerts, the about, contact and policy pages, and analytics events. New API: `GET /catalog/listings/{slug}`, `GET /shipping/serviceability` (a fake provider until Shiprocket in M5), `/account/wishlist` and `POST /account/stock-alerts` (emailed by the worker). Until M5, Add to bag and the bag icon say the bag opens soon; reviews and "complete the look" arrive with M7.
 
@@ -129,7 +141,11 @@ Store pages (`web/app/(store)`): `/` (home, from the page builder), `/collection
 
 The web build prerenders store pages when it can reach the API (`API_INTERNAL_URL`; in `deploy-staging.yml` set the repository variable `BUILD_API_URL`, for example the running staging API). Without it, as in CI, the build still succeeds: the parts that need data show a skeleton in the prerendered page and render on the first request, and the build log prints "Unexpected cache miss" notices for them. Product and listing pages that were not prerendered are rendered on their first visit and kept.
 
-The about, contact and policy pages are created as drafts with placeholder text in [brackets]: edit and publish them under Admin > Homepage > Pages (the footer links to them). Public settings are compiled into the web image at build time (`web/.env.example`): `NEXT_PUBLIC_SITE_URL` (canonical links; set the `SITE_URL` repository variable), footer contacts and social links, and analytics: Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, custom events), GA4 (`NEXT_PUBLIC_GA4_ID`) and/or Cloudflare Web Analytics (`NEXT_PUBLIC_CF_BEACON_TOKEN`, page views). Events use GA4 names (`view_item_list`, `view_item`, `add_to_cart`; `begin_checkout` and `purchase` with checkout in M5) and carry no personal data.
+The about, contact and policy pages are created as drafts with placeholder text in [brackets]: edit and publish them under Admin > Homepage > Pages (the footer links to them). Public settings are compiled into the web image at build time (`web/.env.example`): `NEXT_PUBLIC_SITE_URL` (canonical links; set the `SITE_URL` repository variable), footer contacts and social links, and analytics: Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, custom events), GA4 (`NEXT_PUBLIC_GA4_ID`) and/or Cloudflare Web Analytics (`NEXT_PUBLIC_CF_BEACON_TOKEN`, page views). Events use GA4 names (`view_item_list`, `view_item`, `add_to_cart`, `begin_checkout`, `add_payment_info`, `purchase`) and carry no personal data.
+
+### Bag, checkout and payments
+
+Without Razorpay keys (Development only) the API uses a built-in fake gateway: checkout shows a "Test payment" sheet instead of the Razorpay widget, and `POST /api/v1/dev/payments/pay` plays the payment. Production and staging refuse to start without `Razorpay__KeyId`, `Razorpay__KeySecret` and `Razorpay__WebhookSecret`. In the Razorpay dashboard turn on auto-capture and add the webhook `https://<site>/api/v1/webhooks/razorpay` with the events payment.captured, payment.failed, order.paid, refund.processed and refund.failed. Order SMS need their DLT template IDs (`Sms__OrderPlacedTemplateId` and the others in `.env.example`); until then only email goes out for them. GST rates can be changed with `Tax__...` settings (see `.env.example`).
 
 ### Sample data
 
@@ -154,7 +170,11 @@ src/
   Modules/Identity/          identity schema: customers and admins, sign-in, sessions, roles
   Modules/Imaging/           ProcessImage job: photo sizes with NetVips
   Modules/Content/           content schema: page-builder pages, navigation and offers
-  Modules/Shipping/          shipping schema: pincode serviceability (fake provider until Shiprocket in M5)
+  Modules/Shipping/          shipping schema: pincode serviceability (fake provider until Shiprocket in M6)
+  Modules/Pricing/           pricing schema: coupons and redemptions, delivery fee rule, GST calculator, admin coupons
+  Modules/Cart/              cart schema: the bag, guest cookie, merge at sign-in, coupon on the bag
+  Modules/Orders/            orders schema: checkout sessions, COD policy, FinalizeCheckout, order messages, checkout jobs
+  Modules/Payments/          payments schema: Razorpay client and fake, payment and refund records, webhook
   Shared/StyleStore.SharedKernel/   Money (integer paise), Result, IClock, DotEnv
   Shared/StyleStore.Persistence/    CommerceDbContext, NpgsqlDataSource, readiness check
   Shared/StyleStore.Web/            Problem details with stable codes, public rate limit, response caching and ETags
@@ -164,6 +184,7 @@ web/                         Next.js storefront and /admin
   app/(store)/               store pages; app/admin/ the admin panel
   components/ui/             store design system (button, chip, sheet, price, picture, toast, ...)
   components/blocks|listing|product|store/   home blocks, listing grid and sheets, product page, shell and account
+  components/bag|checkout|account/          bag drawer and page, checkout and success pages, addresses
   lib/store/                 store data: cached server fetches, browser fetches, filter URL state, types
 deploy/                      docker-compose.dev.yml (local), docker-compose.yml + Caddyfile (server)
 .github/workflows/           ci.yml, deploy-staging.yml (manual)
