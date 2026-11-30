@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using StyleStore.Cart.Infrastructure;
 using StyleStore.Catalog.Infrastructure;
 using StyleStore.Content.Infrastructure;
 using StyleStore.Identity.Infrastructure;
@@ -28,6 +29,7 @@ public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<Comme
         new IdentityModelContribution(),
         new ContentModelContribution(),
         new ShippingModelContribution(),
+        new CartModelContribution(),
     ];
 
     public static CommerceDbContext Create(string connectionString)

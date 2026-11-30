@@ -23,6 +23,10 @@ public static class PublicRateLimiting
     public const int DefaultAuthPermitPerMinute = 20;
     public const int DefaultPermitPerMinute = 120;
 
+    /// <summary>Bag writes (RateLimit:CartPermitPerMinute, default 60 per bag per minute).</summary>
+    public const string CartPolicyName = "cart";
+    public const int DefaultCartPermitPerMinute = 60;
+
     public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
     {
         services.AddRateLimiter(o => o.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
@@ -39,6 +43,12 @@ public static class PublicRateLimiting
             options.AddPolicy(AuthPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermit, Window = TimeSpan.FromMinutes(1) }));
+
+            // Bag changes: 60 per minute per bag (the ss_cart cookie, or the IP before there is one).
+            var cartPermit = config.GetValue("RateLimit:CartPermitPerMinute", DefaultCartPermitPerMinute);
+            options.AddPolicy(CartPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Request.Cookies["ss_cart"] is { Length: > 0 } cart ? "cart:" + cart : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = cartPermit, Window = TimeSpan.FromMinutes(1) }));
 
             options.OnRejected = async (rejected, cancellationToken) =>
             {

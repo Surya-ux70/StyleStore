@@ -10,5 +10,6 @@
     <ProjectReference Include="..\Shared\StyleStore.Storage\StyleStore.Storage.csproj" />
     <ProjectReference Include="..\Modules\Imaging\StyleStore.Imaging\StyleStore.Imaging.csproj" />
     <ProjectReference Include="..\Modules\Content\StyleStore.Content\StyleStore.Content.csproj" />
+    <ProjectReference Include="..\Modules\Cart\StyleStore.Cart\StyleStore.Cart.csproj" />
   </ItemGroup>
 </Project>

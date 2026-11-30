@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using StyleStore.Api.Admin;
 using StyleStore.Api.Seeding;
+using StyleStore.Cart;
 using StyleStore.Catalog;
 using StyleStore.Content;
 using StyleStore.Identity;
@@ -56,6 +57,7 @@ builder.Services.AddPlatform();
 builder.Services.AddIdentity();
 builder.Services.AddContent();
 builder.Services.AddShipping();
+builder.Services.AddCart();
 builder.Services.AddIdentityAuth();
 builder.Services.AddObjectStorage();
 
@@ -99,6 +101,7 @@ app.MapIdentity();
 app.MapPlatform();
 app.MapContent();
 app.MapShipping();
+app.MapCart();
 app.MapDevStorage();
 
 app.Run();

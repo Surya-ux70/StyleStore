@@ -25,6 +25,16 @@ public static class ApiErrorCodes
     public const string OtpExpired = "OTP_EXPIRED";
     public const string OtpLocked = "OTP_LOCKED";
 
+    // From the LLD list (bag and checkout, M5).
+    public const string OutOfStock = "OUT_OF_STOCK";
+    public const string PriceChanged = "PRICE_CHANGED";
+    public const string CouponInvalid = "COUPON_INVALID";
+    public const string PincodeNotServiceable = "PINCODE_NOT_SERVICEABLE";
+    public const string CodNotAvailable = "COD_NOT_AVAILABLE";
+    public const string CheckoutExpired = "CHECKOUT_EXPIRED";
+    public const string PaymentVerificationFailed = "PAYMENT_VERIFICATION_FAILED";
+    public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
+
     // Admin sign-in (not in the LLD list, which predates the admin API).
     public const string AccountLocked = "ACCOUNT_LOCKED";
 }

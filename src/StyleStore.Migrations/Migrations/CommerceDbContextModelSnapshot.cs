@@ -26,6 +26,86 @@ namespace StyleStore.Migrations.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pgcrypto");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("StyleStore.Cart.Domain.CartLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CartId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cart_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cart_lines");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_cart_lines_variant_id");
+
+                    b.HasIndex("CartId", "VariantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cart_lines_cart_id_variant_id");
+
+                    b.ToTable("cart_lines", "cart", t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_lines_quantity", "quantity BETWEEN 1 AND 10");
+                        });
+                });
+
+            modelBuilder.Entity("StyleStore.Cart.Domain.ShoppingCart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CouponCode")
+                        .HasColumnType("text")
+                        .HasColumnName("coupon_code");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_carts");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_carts_customer")
+                        .HasFilter("customer_id IS NOT NULL");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_carts_expires");
+
+                    b.ToTable("carts", "cart");
+                });
+
             modelBuilder.Entity("StyleStore.Catalog.Domain.Brand", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1847,6 +1927,32 @@ namespace StyleStore.Migrations.Migrations
 
                             t.HasCheckConstraint("ck_pincodes_pincode", "pincode ~ '^[1-9][0-9]{5}$'");
                         });
+                });
+
+            modelBuilder.Entity("StyleStore.Cart.Domain.CartLine", b =>
+                {
+                    b.HasOne("StyleStore.Cart.Domain.ShoppingCart", null)
+                        .WithMany()
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_lines_carts_cart_id");
+
+                    b.HasOne("StyleStore.Catalog.Domain.Variant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_lines_variants_variant_id");
+                });
+
+            modelBuilder.Entity("StyleStore.Cart.Domain.ShoppingCart", b =>
+                {
+                    b.HasOne("StyleStore.Identity.Domain.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_carts_customers_customer_id");
                 });
 
             modelBuilder.Entity("StyleStore.Catalog.Domain.Category", b =>
