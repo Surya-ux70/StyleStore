@@ -19,6 +19,7 @@ public static class CartModule
         services.AddScoped<CartService>();
         services.AddScoped<CartReader>();
         services.AddScoped<CartQueries>();
+        services.AddScoped<CartCoupons>();
         services.AddSingleton<CartCookie>();
         services.AddScoped<ICustomerSignInHandler, CartMerge>();
         return services;

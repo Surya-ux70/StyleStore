@@ -19,6 +19,7 @@ public static class PlatformModule
         services.AddScoped<IAuditLog, EfAuditLog>();
         services.AddScoped<IOutbox, EfOutbox>();
         services.AddScoped<IJobQueue, JobQueue>();
+        services.AddScoped<IStoreSettings, StoreSettingsStore>();
 
         services.AddOptions<RevalidateOptions>().BindConfiguration(RevalidateOptions.Section);
         services.AddHttpClient<RevalidatePagesHandler>(client => client.Timeout = TimeSpan.FromSeconds(20));

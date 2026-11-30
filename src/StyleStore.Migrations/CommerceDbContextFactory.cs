@@ -7,6 +7,7 @@ using StyleStore.Identity.Infrastructure;
 using StyleStore.Inventory.Infrastructure;
 using StyleStore.Persistence;
 using StyleStore.Platform.Infrastructure;
+using StyleStore.Pricing.Infrastructure;
 using StyleStore.SharedKernel;
 using StyleStore.Shipping.Infrastructure;
 
@@ -29,6 +30,7 @@ public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<Comme
         new IdentityModelContribution(),
         new ContentModelContribution(),
         new ShippingModelContribution(),
+        new PricingModelContribution(),
         new CartModelContribution(),
     ];
 

@@ -17,7 +17,7 @@ public class InventoryPlatformTests(PostgresFixture db)
 
     [Theory]
     [InlineData("inventory", "movements,reservations,stock,stock_alerts")]
-    [InlineData("platform", "audit_log,idempotency_keys,jobs,outbox_messages")]
+    [InlineData("platform", "audit_log,idempotency_keys,jobs,outbox_messages,settings")]
     public async Task Tables_exist_in_each_schema(string schema, string expected)
     {
         var tables = await TestDb.QueryAsync(db.ConnectionString,

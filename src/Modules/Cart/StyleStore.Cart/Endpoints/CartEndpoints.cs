@@ -10,6 +10,8 @@ public sealed record AddCartItemRequest(Guid? VariantId, int? Quantity);
 
 public sealed record UpdateCartItemRequest(int? Quantity, Guid? VariantId);
 
+public sealed record ApplyCouponRequest(string? Code);
+
 /// <summary>
 /// /api/v1/cart (LLD section 6, auth "cart": a guest's ss_cart cookie or the signed-in customer). Every answer is the whole
 /// bag, recomputed on the server; nothing is cached.
@@ -48,6 +50,20 @@ public static class CartEndpoints
         group.MapDelete("/items/{lineId:guid}", async (Guid lineId, HttpContext http, CartService carts, CartQueries queries, CartCookie cookie, CancellationToken ct) =>
             await AnswerAsync(http, await carts.RemoveAsync(await OwnerAsync(http), lineId, ct), queries, cookie, ct))
             .RequireRateLimiting(PublicRateLimiting.CartPolicyName);
+
+        group.MapPost("/coupon", async (ApplyCouponRequest? body, HttpContext http, CartCoupons coupons, CartQueries queries, CancellationToken ct) =>
+        {
+            var change = await coupons.ApplyAsync(await OwnerAsync(http), body?.Code, ct);
+            return change.Error is { } error
+                ? ApiProblems.Create(StatusCodes.Status400BadRequest, ApiErrorCodes.CouponInvalid, error)
+                : Results.Ok(await queries.GetAsync(change.CartId!.Value, ct));
+        }).RequireRateLimiting(PublicRateLimiting.CartPolicyName);
+
+        group.MapDelete("/coupon", async (HttpContext http, CartCoupons coupons, CartQueries queries, CancellationToken ct) =>
+        {
+            var cartId = await coupons.RemoveAsync(await OwnerAsync(http), ct);
+            return Results.Ok(cartId is null ? CartResponse.Empty : await queries.GetAsync(cartId.Value, ct));
+        }).RequireRateLimiting(PublicRateLimiting.CartPolicyName);
 
         return app;
     }

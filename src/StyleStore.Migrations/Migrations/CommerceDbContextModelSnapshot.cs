@@ -1880,6 +1880,152 @@ namespace StyleStore.Migrations.Migrations
                     b.ToTable("outbox_messages", "platform");
                 });
 
+            modelBuilder.Entity("StyleStore.Platform.Domain.StoreSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ValueJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("value");
+
+                    b.HasKey("Key")
+                        .HasName("pk_settings");
+
+                    b.ToTable("settings", "platform");
+                });
+
+            modelBuilder.Entity("StyleStore.Pricing.Domain.Coupon", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<long?>("MaxDiscountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_discount_minor");
+
+                    b.Property<long?>("MinCartMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("min_cart_minor");
+
+                    b.Property<int?>("PerCustomerLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("per_customer_limit");
+
+                    b.Property<string>("RulesJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<int?>("UsageLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("usage_limit");
+
+                    b.Property<int>("UsedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("used_count");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("integer")
+                        .HasColumnName("value");
+
+                    b.HasKey("Code")
+                        .HasName("pk_coupons");
+
+                    b.ToTable("coupons", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_code", "code ~ '^[A-Z0-9][A-Z0-9-]{2,29}$'");
+
+                            t.HasCheckConstraint("ck_coupons_dates", "starts_at IS NULL OR ends_at IS NULL OR starts_at < ends_at");
+
+                            t.HasCheckConstraint("ck_coupons_kind", "kind IN ('percent','flat','free_shipping','bxgy')");
+
+                            t.HasCheckConstraint("ck_coupons_limits", "(usage_limit IS NULL OR usage_limit > 0) AND (per_customer_limit IS NULL OR per_customer_limit > 0) AND used_count >= 0");
+
+                            t.HasCheckConstraint("ck_coupons_value", "value >= 0 AND (kind <> 'percent' OR value BETWEEN 1 AND 90) AND (kind <> 'bxgy' OR value BETWEEN 1 AND 100)");
+                        });
+                });
+
+            modelBuilder.Entity("StyleStore.Pricing.Domain.CouponRedemption", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseSerialColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<long>("DiscountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discount_minor");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset>("RedeemedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("redeemed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_coupon_redemptions");
+
+                    b.HasIndex("Code", "CustomerId")
+                        .HasDatabaseName("ix_coupon_redemptions_code_customer_id");
+
+                    b.HasIndex("Code", "OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_coupon_redemptions_code_order_id");
+
+                    b.ToTable("coupon_redemptions", "pricing");
+                });
+
             modelBuilder.Entity("StyleStore.Shipping.Domain.Pincode", b =>
                 {
                     b.Property<string>("Code")
@@ -2191,6 +2337,16 @@ namespace StyleStore.Migrations.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_stock_variants_variant_id");
+                });
+
+            modelBuilder.Entity("StyleStore.Pricing.Domain.CouponRedemption", b =>
+                {
+                    b.HasOne("StyleStore.Pricing.Domain.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_coupon_redemptions_coupons_code");
                 });
 
             modelBuilder.Entity("StyleStore.Catalog.Domain.Product", b =>

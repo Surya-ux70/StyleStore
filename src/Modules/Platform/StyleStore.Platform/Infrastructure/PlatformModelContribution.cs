@@ -4,7 +4,7 @@ using StyleStore.Platform.Domain;
 
 namespace StyleStore.Platform.Infrastructure;
 
-/// <summary>EF Core mapping for the "platform" schema: outbox, job queue, idempotency keys and the admin audit log.</summary>
+/// <summary>EF Core mapping for the "platform" schema: outbox, job queue, idempotency keys, the admin audit log and store settings.</summary>
 public sealed class PlatformModelContribution : IModelContribution
 {
     public const string Schema = "platform";
@@ -43,6 +43,14 @@ public sealed class PlatformModelContribution : IModelContribution
             e.HasKey(x => new { x.Key, x.Scope });
             e.Property(x => x.ResponseJson).HasColumnName("response").HasColumnType("jsonb");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<StoreSetting>(e =>
+        {
+            e.ToTable("settings", Schema);
+            e.HasKey(x => x.Key);
+            e.Property(x => x.ValueJson).HasColumnName("value").HasColumnType("jsonb");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });
 
         modelBuilder.Entity<AuditLogEntry>(e =>
