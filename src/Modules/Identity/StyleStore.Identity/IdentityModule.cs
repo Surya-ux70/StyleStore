@@ -23,6 +23,27 @@ public static class IdentityModule
     public static IServiceCollection AddIdentity(this IServiceCollection services)
     {
         services.AddSingleton<IModelContribution, IdentityModelContribution>();
+        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
+        return services;
+    }
+
+    /// <summary>
+    /// SMS sending (MSG91, or the console in Development), validated at start-up. The API gets it through AddIdentityAuth;
+    /// the worker calls it directly to send order messages.
+    /// </summary>
+    public static IServiceCollection AddSmsSending(this IServiceCollection services)
+    {
+        services.AddOptions<SmsOptions>().BindConfiguration(SmsOptions.Section).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<SmsOptions>, SmsOptionsValidator>();
+        services.AddHttpClient<Msg91SmsSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddTransient<ConsoleSmsSender>();
+        services.AddTransient<ISmsSender>(sp =>
+        {
+            var provider = SmsOptionsValidator.EffectiveProvider(sp.GetRequiredService<IOptions<SmsOptions>>().Value, sp.GetRequiredService<IHostEnvironment>());
+            return provider.Equals("Msg91", StringComparison.OrdinalIgnoreCase)
+                ? sp.GetRequiredService<Msg91SmsSender>()
+                : sp.GetRequiredService<ConsoleSmsSender>();
+        });
         return services;
     }
 
@@ -42,18 +63,7 @@ public static class IdentityModule
                 "Auth__TotpEncryptionKey must be the base64 of exactly 32 bytes (generate one with: openssl rand -base64 32).")
             .ValidateOnStart();
 
-        services.AddOptions<SmsOptions>().BindConfiguration(SmsOptions.Section).ValidateOnStart();
-        services.AddSingleton<IValidateOptions<SmsOptions>, SmsOptionsValidator>();
-
-        services.AddHttpClient<Msg91SmsSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
-        services.AddTransient<ConsoleSmsSender>();
-        services.AddTransient<ISmsSender>(sp =>
-        {
-            var provider = SmsOptionsValidator.EffectiveProvider(sp.GetRequiredService<IOptions<SmsOptions>>().Value, sp.GetRequiredService<IHostEnvironment>());
-            return provider.Equals("Msg91", StringComparison.OrdinalIgnoreCase)
-                ? sp.GetRequiredService<Msg91SmsSender>()
-                : sp.GetRequiredService<ConsoleSmsSender>();
-        });
+        services.AddSmsSending();
 
         services.AddSingleton<CsrfService>();
         services.AddSingleton<SessionCookies>();
@@ -62,7 +72,6 @@ public static class IdentityModule
         services.AddScoped<CustomerAccounts>();
         services.AddScoped<Wishlist>();
         services.AddScoped<Addresses>();
-        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
         services.AddScoped<SignInService>();
         services.AddScoped<AdminAuthService>();
         services.AddScoped<AdminPasswordService>();

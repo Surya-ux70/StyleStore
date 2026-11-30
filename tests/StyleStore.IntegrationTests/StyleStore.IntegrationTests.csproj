@@ -16,6 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\StyleStore.Api\StyleStore.Api.csproj" />
     <ProjectReference Include="..\..\src\StyleStore.Migrations\StyleStore.Migrations.csproj" />
+    <!-- Aliased: the worker and the API both have a top-level Program class. -->
+    <ProjectReference Include="..\..\src\StyleStore.Worker\StyleStore.Worker.csproj" Aliases="worker" />
     <ProjectReference Include="..\..\src\Modules\Notifications\StyleStore.Notifications\StyleStore.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Shared\StyleStore.Storage\StyleStore.Storage.csproj" />
     <ProjectReference Include="..\..\src\Modules\Imaging\StyleStore.Imaging\StyleStore.Imaging.csproj" />
