@@ -20,6 +20,7 @@ public static class PlatformModule
         services.AddScoped<IOutbox, EfOutbox>();
         services.AddScoped<IJobQueue, JobQueue>();
         services.AddScoped<IStoreSettings, StoreSettingsStore>();
+        services.AddScoped<IWebhookInbox, WebhookInbox>();
 
         services.AddOptions<RevalidateOptions>().BindConfiguration(RevalidateOptions.Section);
         services.AddHttpClient<RevalidatePagesHandler>(client => client.Timeout = TimeSpan.FromSeconds(20));

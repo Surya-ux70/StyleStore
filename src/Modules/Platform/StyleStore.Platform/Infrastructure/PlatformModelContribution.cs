@@ -53,6 +53,14 @@ public sealed class PlatformModelContribution : IModelContribution
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });
 
+        modelBuilder.Entity<WebhookEvent>(e =>
+        {
+            e.ToTable("webhook_events", Schema);
+            e.HasKey(x => new { x.Provider, x.EventId });
+            e.Property(x => x.PayloadJson).HasColumnName("payload").HasColumnType("jsonb");
+            e.Property(x => x.ReceivedAt).HasDefaultValueSql("now()");
+        });
+
         modelBuilder.Entity<AuditLogEntry>(e =>
         {
             e.ToTable("audit_log", Schema);

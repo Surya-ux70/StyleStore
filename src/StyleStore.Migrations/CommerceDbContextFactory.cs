@@ -6,6 +6,7 @@ using StyleStore.Content.Infrastructure;
 using StyleStore.Identity.Infrastructure;
 using StyleStore.Inventory.Infrastructure;
 using StyleStore.Orders.Infrastructure;
+using StyleStore.Payments.Infrastructure;
 using StyleStore.Persistence;
 using StyleStore.Platform.Infrastructure;
 using StyleStore.Pricing.Infrastructure;
@@ -34,6 +35,7 @@ public sealed class CommerceDbContextFactory : IDesignTimeDbContextFactory<Comme
         new PricingModelContribution(),
         new CartModelContribution(),
         new OrdersModelContribution(),
+        new PaymentsModelContribution(),
     ];
 
     public static CommerceDbContext Create(string connectionString)

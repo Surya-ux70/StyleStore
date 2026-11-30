@@ -65,6 +65,11 @@ public static class SharedJobs
     /// <summary>Tells Next.js to revalidate cache tags (LLD section 16). Payload: {"tags": ["product:…", "catalog"]}.</summary>
     public const string RevalidatePages = "RevalidatePages";
 
+    /// <summary>Creates the order for a paid or COD checkout session (LLD section 15). Payload: {"sessionId": "...", "providerPaymentId": "..."}.</summary>
+    public const string FinalizeCheckout = "FinalizeCheckout";
+
+    public static string FinalizeDedupeKey(Guid sessionId) => $"checkout:{sessionId}";
+
     public static object RevalidatePayload(params string[] tags) => new { tags };
 }
 

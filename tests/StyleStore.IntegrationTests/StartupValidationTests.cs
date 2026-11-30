@@ -48,6 +48,9 @@ public class StartupValidationTests(PostgresFixture db)
                 ["R2:SecretAccessKey"] = "secret",
                 ["R2:OriginalsBucket"] = "originals",
                 ["R2:MediaBucket"] = "media",
+                ["Razorpay:KeyId"] = "rzp_live_x",
+                ["Razorpay:KeySecret"] = "s",
+                ["Razorpay:WebhookSecret"] = "w",
             };
             b.ConfigureAppConfiguration((_, config) => config
                 .AddInMemoryCollection(baseline)
@@ -115,6 +118,15 @@ public class StartupValidationTests(PostgresFixture db)
 
         Assert.NotNull(failure);
         Assert.Contains("Auth__TotpEncryptionKey", AllMessages(failure));
+    }
+
+    [Fact]
+    public void Production_without_Razorpay_keys_does_not_start_because_the_fake_gateway_is_local_only()
+    {
+        var failure = StartWith("Production", ("Sms:Provider", "Msg91"), ("Sms:Msg91AuthKey", "k"), ("Sms:OtpTemplateId", "t"), ("Razorpay:KeyId", ""));
+
+        Assert.NotNull(failure);
+        Assert.Contains("Razorpay__KeyId", AllMessages(failure));
     }
 
     [Fact]
