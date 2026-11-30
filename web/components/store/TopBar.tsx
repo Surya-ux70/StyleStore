@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { SITE_NAME, BAG_SOON } from "@/lib/store/site";
-import { useToast } from "../ui/Toast";
+import { SITE_NAME } from "@/lib/store/site";
+import { useBag } from "../bag/BagProvider";
 import { AccountMenu } from "./AccountMenu";
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon } from "./icons";
 import { useShell } from "./ShellProvider";
@@ -15,7 +15,7 @@ const iconButton = "flex h-11 w-11 items-center justify-center";
  */
 export function TopBar({ desktopNav }: { desktopNav?: React.ReactNode }) {
   const { setMenuOpen, setSearchOpen } = useShell();
-  const toast = useToast();
+  const { count, setDrawerOpen } = useBag();
 
   return (
     <header className="sticky top-0 z-40 border-b border-grey-200 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
@@ -36,8 +36,13 @@ export function TopBar({ desktopNav }: { desktopNav?: React.ReactNode }) {
           <Link href="/account/wishlist" className={iconButton} aria-label="Wishlist">
             <HeartIcon />
           </Link>
-          <button type="button" className={iconButton} onClick={() => toast.show(BAG_SOON)} aria-label="Bag">
+          <button type="button" className={`${iconButton} relative`} onClick={() => setDrawerOpen(true)} aria-label={count > 0 ? `Bag, ${count} ${count === 1 ? "item" : "items"}` : "Bag"} aria-haspopup="dialog">
             <BagIcon />
+            {count > 0 && (
+              <span className="absolute top-1.5 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] leading-none font-bold text-paper" aria-hidden="true">
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </button>
           <div className="ml-2 hidden lg:block">
             <AccountMenu />

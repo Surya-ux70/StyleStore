@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BAG_SOON } from "@/lib/store/site";
-import { useToast } from "../ui/Toast";
+import { useBag } from "../bag/BagProvider";
 import { BagIcon, HomeIcon, MenuIcon, SparkIcon } from "./icons";
 import { useShell } from "./ShellProvider";
 
@@ -17,7 +16,7 @@ export function BottomTabs() {
 /** The same bar without knowing the current page (the static fallback while the path is not known yet). */
 export function Tabs({ pathname }: { pathname: string | null }) {
   const { setMenuOpen } = useShell();
-  const toast = useToast();
+  const { count, setDrawerOpen } = useBag();
   const current = (href: string) => (pathname === href ? "page" : undefined);
 
   return (
@@ -32,8 +31,16 @@ export function Tabs({ pathname }: { pathname: string | null }) {
         <Link href="/new" className={`${tab} ${pathname === "/new" ? "text-ink" : "text-grey-500"}`} aria-current={current("/new")}>
           <SparkIcon className="h-5 w-5" /> New
         </Link>
-        <button type="button" className={`${tab} text-grey-500`} onClick={() => toast.show(BAG_SOON)}>
-          <BagIcon className="h-5 w-5" /> Bag
+        <button type="button" className={`${tab} text-grey-500`} onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-label={count > 0 ? `Bag, ${count} ${count === 1 ? "item" : "items"}` : "Bag"}>
+          <span className="relative">
+            <BagIcon className="h-5 w-5" />
+            {count > 0 && (
+              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] leading-none font-bold text-paper" aria-hidden="true">
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
+          </span>
+          Bag
         </button>
       </div>
     </nav>

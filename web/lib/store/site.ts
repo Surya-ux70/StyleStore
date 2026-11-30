@@ -29,5 +29,3 @@ export const COMPANY_LINKS = [
   { href: "/pages/contact", label: "Contact us" },
 ];
 
-/** Until checkout ships (M5), bag controls explain instead of adding. */
-export const BAG_SOON = "The bag and checkout open soon. Save it to your wishlist for now.";

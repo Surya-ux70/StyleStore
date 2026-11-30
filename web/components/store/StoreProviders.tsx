@@ -1,5 +1,6 @@
 "use client";
 
+import { BagProvider } from "../bag/BagProvider";
 import { ToastProvider } from "../ui/Toast";
 import { CustomerProvider } from "./CustomerProvider";
 import { ShellProvider } from "./ShellProvider";
@@ -11,7 +12,9 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
     <CustomerProvider>
       <ToastProvider>
         <WishlistProvider>
-          <ShellProvider>{children}</ShellProvider>
+          <BagProvider>
+            <ShellProvider>{children}</ShellProvider>
+          </BagProvider>
         </WishlistProvider>
       </ToastProvider>
     </CustomerProvider>

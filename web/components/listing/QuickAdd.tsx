@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { analytics, rupees } from "@/lib/analytics";
 import { colourParam } from "@/lib/format";
-import { addToBag, BagNotReadyError } from "@/lib/store/bag";
+import { useBag } from "../bag/BagProvider";
 import { fetchAvailability, fetchProductDetail } from "@/lib/store/client";
 import type { Availability, ProductCard, ProductDetail } from "@/lib/store/types";
 import { colourFromParam, displayPrice, sizeOptions } from "@/lib/store/variants";
@@ -14,7 +14,6 @@ import { Picture } from "../ui/Picture";
 import { Price } from "../ui/Price";
 import { Sheet } from "../ui/Sheet";
 import { Skeleton } from "../ui/Skeleton";
-import { useToast } from "../ui/Toast";
 
 type Loaded = { product: ProductDetail; availability: Availability | null };
 
@@ -23,7 +22,7 @@ type Loaded = { product: ProductDetail; availability: Availability | null };
  * stock are fetched when the sheet opens.
  */
 export function QuickAdd({ card }: { card: ProductCard }) {
-  const toast = useToast();
+  const bag = useBag();
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,12 +60,10 @@ export function QuickAdd({ card }: { card: ProductCard }) {
 
     setBusy(true);
     try {
-      await addToBag(chosen.variantId);
-      analytics.addToCart({ item_id: card.id, item_name: card.title, price: rupees(price.priceMinor), item_variant: chosen.size, quantity: 1 });
-      toast.show("Added to your bag.");
-      setOpen(false);
-    } catch (error) {
-      toast.show(error instanceof BagNotReadyError ? error.message : "Could not add to the bag. Try again.", error instanceof BagNotReadyError ? "info" : "error");
+      if (await bag.add(chosen.variantId)) {
+        analytics.addToCart({ item_id: card.id, item_name: card.title, price: rupees(price.priceMinor), item_variant: chosen.size, quantity: 1 });
+        setOpen(false);
+      }
     } finally {
       setBusy(false);
     }

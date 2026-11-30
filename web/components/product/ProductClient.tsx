@@ -1,16 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { analytics, rupees } from "@/lib/analytics";
 import { colourParam } from "@/lib/format";
-import { addToBag, BagNotReadyError } from "@/lib/store/bag";
 import { fetchAvailability } from "@/lib/store/client";
 import { replaceUrl, useLocationSearch } from "@/lib/store/location";
 import type { Availability, ProductDetail } from "@/lib/store/types";
 import { colourFromParam, displayPrice, sizeOptions } from "@/lib/store/variants";
 import { Button } from "../ui/Button";
 import { Price } from "../ui/Price";
-import { useToast } from "../ui/Toast";
+import { useBag } from "../bag/BagProvider";
 import { WishlistButton } from "../store/WishlistButton";
 import { Gallery, photosFor } from "./Gallery";
 import { NotifyMe } from "./NotifyMe";
@@ -32,7 +32,8 @@ type Props = {
  * phones) and the pincode check. The page itself stays static: price and stock come from /availability after load.
  */
 export function ProductClient({ product, breadcrumb, children }: Props) {
-  const toast = useToast();
+  const bag = useBag();
+  const router = useRouter();
   const search = useLocationSearch();
   const colour = colourFromParam(product.colours, new URLSearchParams(search).get("colour"), colourParam);
   const [size, setSize] = useState<string | null>(null);
@@ -79,11 +80,11 @@ export function ProductClient({ product, breadcrumb, children }: Props) {
 
     setBusy(true);
     try {
-      await addToBag(selected.variantId);
-      analytics.addToCart({ item_id: product.id, item_name: product.title, price: rupees(price.priceMinor), item_variant: `${colour?.name ?? ""} / ${selected.size}`, quantity: 1 });
-      toast.show(buyNow ? "Taking you to checkout…" : "Added to your bag.");
-    } catch (error) {
-      toast.show(error instanceof BagNotReadyError ? error.message : "Could not add to the bag. Try again.", error instanceof BagNotReadyError ? "info" : "error");
+      // Buy now skips the drawer and goes straight to checkout with the item in the bag.
+      if (await bag.add(selected.variantId, 1, { openDrawer: !buyNow })) {
+        analytics.addToCart({ item_id: product.id, item_name: product.title, price: rupees(price.priceMinor), item_variant: `${colour?.name ?? ""} / ${selected.size}`, quantity: 1 });
+        if (buyNow) router.push("/checkout");
+      }
     } finally {
       setBusy(false);
     }
