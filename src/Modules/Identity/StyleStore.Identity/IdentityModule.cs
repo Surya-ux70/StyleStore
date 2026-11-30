@@ -62,6 +62,7 @@ public static class IdentityModule
         services.AddScoped<CustomerAccounts>();
         services.AddScoped<Wishlist>();
         services.AddScoped<Addresses>();
+        services.AddScoped<ICustomerDirectory, CustomerDirectory>();
         services.AddScoped<SignInService>();
         services.AddScoped<AdminAuthService>();
         services.AddScoped<AdminPasswordService>();

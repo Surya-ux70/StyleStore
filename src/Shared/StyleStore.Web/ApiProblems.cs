@@ -35,6 +35,9 @@ public static class ApiErrorCodes
     public const string PaymentVerificationFailed = "PAYMENT_VERIFICATION_FAILED";
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
 
+    // Not in the LLD list: Razorpay could not create the order, so the shopper should retry or choose COD.
+    public const string PaymentUnavailable = "PAYMENT_UNAVAILABLE";
+
     // Admin sign-in (not in the LLD list, which predates the admin API).
     public const string AccountLocked = "ACCOUNT_LOCKED";
 }

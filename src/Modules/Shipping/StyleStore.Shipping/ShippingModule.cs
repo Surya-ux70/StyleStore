@@ -20,6 +20,7 @@ public static class ShippingModule
         services.AddSingleton<IModelContribution, ShippingModelContribution>();
         services.AddSingleton<IServiceabilityProvider, FakeServiceabilityProvider>();
         services.AddScoped<ServiceabilityService>();
+        services.AddScoped<IDeliveryCheck, DeliveryCheck>();
         return services;
     }
 

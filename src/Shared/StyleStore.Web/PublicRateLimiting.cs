@@ -27,6 +27,10 @@ public static class PublicRateLimiting
     public const string CartPolicyName = "cart";
     public const int DefaultCartPermitPerMinute = 60;
 
+    /// <summary>Checkout (RateLimit:CheckoutPermitPerMinute, default 10 per customer per minute).</summary>
+    public const string CheckoutPolicyName = "checkout";
+    public const int DefaultCheckoutPermitPerMinute = 10;
+
     public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
     {
         services.AddRateLimiter(o => o.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
@@ -49,6 +53,12 @@ public static class PublicRateLimiting
             options.AddPolicy(CartPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Request.Cookies["ss_cart"] is { Length: > 0 } cart ? "cart:" + cart : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = cartPermit, Window = TimeSpan.FromMinutes(1) }));
+
+            // Checkout: 10 per minute per customer (the session cookie), or per IP without one.
+            var checkoutPermit = config.GetValue("RateLimit:CheckoutPermitPerMinute", DefaultCheckoutPermitPerMinute);
+            options.AddPolicy(CheckoutPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Request.Cookies["ss_session"] is { Length: > 0 } session ? "session:" + session : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = checkoutPermit, Window = TimeSpan.FromMinutes(1) }));
 
             options.OnRejected = async (rejected, cancellationToken) =>
             {

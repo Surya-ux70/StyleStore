@@ -29,6 +29,8 @@ public sealed class ApiFactory(string connectionString, int cacheSeconds = 0, in
                 ["Caching:PublicSeconds"] = cacheSeconds.ToString(CultureInfo.InvariantCulture),
                 ["RateLimit:PermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
                 ["RateLimit:AuthPermitPerMinute"] = (permitPerMinute ?? 100_000).ToString(CultureInfo.InvariantCulture),
+                ["RateLimit:CheckoutPermitPerMinute"] = "100000",
+                ["RateLimit:CartPermitPerMinute"] = "100000",
                 ["Auth:TotpEncryptionKey"] = "dGVzdC1vbmx5LXRvdHAta2V5LTAxMjM0NTY3ODlhYmM=",
             }));
     }

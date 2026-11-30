@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
 using StyleStore.Persistence;
 using StyleStore.Pricing.Domain;
+using StyleStore.SharedKernel;
 
 namespace StyleStore.Pricing;
 
@@ -96,19 +96,7 @@ public static class PriceCalculator
     }
 
     /// <summary>"₹1,499" or "₹1,499.50": Indian digit grouping, paise only when there are some.</summary>
-    public static string Rupees(long minor)
-    {
-        // Grouped by hand: the apps run with invariant globalization, so there is no en-IN culture data.
-        var digits = Math.Abs(minor / 100).ToString(CultureInfo.InvariantCulture);
-        var grouped = digits.Length <= 3 ? digits : digits[^3..];
-        for (var end = digits.Length - 3; end > 0; end -= 2)
-        {
-            grouped = digits[Math.Max(0, end - 2)..end] + "," + grouped;
-        }
-
-        var paise = Math.Abs(minor % 100);
-        return (minor < 0 ? "-₹" : "₹") + grouped + (paise == 0 ? "" : "." + paise.ToString("00", CultureInfo.InvariantCulture));
-    }
+    public static string Rupees(long minor) => RupeeText.Format(minor);
 
     /// <summary>Splits an amount across lines by value; leftover paise go to the largest lines first.</summary>
     private static void Spread(IReadOnlyList<PriceLine> lines, long[] discounts, long amount)

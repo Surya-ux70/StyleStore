@@ -17,6 +17,7 @@ public static class InventoryModule
     {
         services.AddSingleton<IModelContribution, InventoryModelContribution>();
         services.AddScoped<IStockWriter, StockWriter>();
+        services.AddScoped<IStockReservations, StockReservations>();
         services.AddScoped<InventoryAdmin>();
         services.AddScoped<StockAlerts>();
         services.AddJobHandler<NotifyBackInStockHandler>(NotifyBackInStockHandler.Type, TimeSpan.FromMinutes(2), maxConcurrency: 1);

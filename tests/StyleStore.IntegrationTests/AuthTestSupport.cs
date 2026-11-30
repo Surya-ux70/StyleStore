@@ -119,7 +119,7 @@ public sealed class Browser(HttpClient http, AuthApi api)
 
     public Task<HttpResponseMessage> PatchAsync(string path, object? body, bool csrf = true) => SendAsync(HttpMethod.Patch, path, body, csrf);
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, bool csrf = true)
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, bool csrf = true, IDictionary<string, string>? headers = null)
     {
         var unsafeMethod = method != HttpMethod.Get && method != HttpMethod.Head;
         if (unsafeMethod && csrf && CsrfToken is null)
@@ -141,6 +141,11 @@ public sealed class Browser(HttpClient http, AuthApi api)
         if (unsafeMethod && csrf && CsrfToken is not null)
         {
             request.Headers.Add("X-CSRF-Token", CsrfToken);
+        }
+
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+        {
+            request.Headers.Add(name, value);
         }
 
         if (Cookies.Count > 0)
