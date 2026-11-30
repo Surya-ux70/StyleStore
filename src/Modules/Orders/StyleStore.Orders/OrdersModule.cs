@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using StyleStore.Orders.Checkout;
 using StyleStore.Orders.Endpoints;
 using StyleStore.Orders.Infrastructure;
+using StyleStore.Orders.Jobs;
 using StyleStore.Persistence;
 using StyleStore.Web;
 
@@ -22,6 +23,12 @@ public static class OrdersModule
         services.AddScoped<FinalizeCheckout>();
         services.AddScoped<ConfirmCheckout>();
         services.AddJobHandler<FinalizeCheckoutHandler>(SharedJobs.FinalizeCheckout, TimeSpan.FromSeconds(30));
+        services.AddJobHandler<ReleaseExpiredReservationsHandler>(ReleaseExpiredReservationsHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 1);
+        services.AddRecurringJob(ReleaseExpiredReservationsHandler.Type, TimeSpan.FromMinutes(1));
+        services.AddJobHandler<ReconcilePaymentsHandler>(ReconcilePaymentsHandler.Type, TimeSpan.FromMinutes(2), maxConcurrency: 1);
+        services.AddRecurringJob(ReconcilePaymentsHandler.Type, TimeSpan.FromMinutes(15));
+        services.AddJobHandler<CancelUnconfirmedCodHandler>(CancelUnconfirmedCodHandler.Type, TimeSpan.FromMinutes(1), maxConcurrency: 1);
+        services.AddRecurringJob(CancelUnconfirmedCodHandler.Type, TimeSpan.FromMinutes(15));
         return services;
     }
 

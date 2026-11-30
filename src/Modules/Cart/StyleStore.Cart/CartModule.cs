@@ -23,6 +23,8 @@ public static class CartModule
         services.AddScoped<ICheckoutCart, CheckoutCartReader>();
         services.AddSingleton<CartCookie>();
         services.AddScoped<ICustomerSignInHandler, CartMerge>();
+        services.AddJobHandler<CleanupExpiredCartsHandler>(CleanupExpiredCartsHandler.Type, TimeSpan.FromMinutes(5), maxConcurrency: 1);
+        services.AddRecurringJob(CleanupExpiredCartsHandler.Type, TimeSpan.FromDays(1));
         return services;
     }
 
