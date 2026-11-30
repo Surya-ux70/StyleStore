@@ -1,6 +1,11 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using StyleStore.Persistence;
+using StyleStore.Pricing.Admin;
+using StyleStore.Pricing.Endpoints;
 using StyleStore.Pricing.Infrastructure;
+using StyleStore.Web;
 
 namespace StyleStore.Pricing;
 
@@ -11,6 +16,13 @@ public static class PricingModule
     {
         services.AddSingleton<IModelContribution, PricingModelContribution>();
         services.AddScoped<IPricingEngine, PricingEngine>();
+        services.AddScoped<CouponAdmin>();
         return services;
+    }
+
+    public static IEndpointRouteBuilder MapPricing(this IEndpointRouteBuilder app)
+    {
+        CouponAdminEndpoints.Map(app.MapGroup("/api/v1/admin/coupons").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        return app;
     }
 }

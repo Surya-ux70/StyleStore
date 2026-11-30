@@ -103,6 +103,7 @@ app.MapIdentity();
 app.MapPlatform();
 app.MapContent();
 app.MapShipping();
+app.MapPricing();
 app.MapCart();
 app.MapDevStorage();
 

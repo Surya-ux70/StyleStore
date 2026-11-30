@@ -12,7 +12,7 @@ export type NavItem = {
 };
 
 /** The milestone the admin is at; raise it as later milestones ship. */
-export const SHIPPED_MILESTONE = 3;
+export const SHIPPED_MILESTONE = 5;
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/admin", label: "Dashboard", permission: null, milestone: 3 },
