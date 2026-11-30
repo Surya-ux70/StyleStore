@@ -6,6 +6,7 @@ using StyleStore.Catalog;
 using StyleStore.Content;
 using StyleStore.Identity;
 using StyleStore.Inventory;
+using StyleStore.Orders;
 using StyleStore.Persistence;
 using StyleStore.Platform;
 using StyleStore.Pricing;
@@ -60,6 +61,7 @@ builder.Services.AddContent();
 builder.Services.AddShipping();
 builder.Services.AddPricing();
 builder.Services.AddCart();
+builder.Services.AddOrders();
 builder.Services.AddIdentityAuth();
 builder.Services.AddObjectStorage();
 
@@ -105,6 +107,7 @@ app.MapContent();
 app.MapShipping();
 app.MapPricing();
 app.MapCart();
+app.MapOrders();
 app.MapDevStorage();
 
 app.Run();

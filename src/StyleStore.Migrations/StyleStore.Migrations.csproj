@@ -16,5 +16,6 @@
     <ProjectReference Include="..\Modules\Shipping\StyleStore.Shipping\StyleStore.Shipping.csproj" />
     <ProjectReference Include="..\Modules\Cart\StyleStore.Cart\StyleStore.Cart.csproj" />
     <ProjectReference Include="..\Modules\Pricing\StyleStore.Pricing\StyleStore.Pricing.csproj" />
+    <ProjectReference Include="..\Modules\Orders\StyleStore.Orders\StyleStore.Orders.csproj" />
   </ItemGroup>
 </Project>
