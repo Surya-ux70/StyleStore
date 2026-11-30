@@ -19,6 +19,9 @@ public sealed class RazorpayOptions
 
     public string BaseUrl { get; set; } = "https://api.razorpay.com/v1/";
 
+    /// <summary>Development only: where the fake gateway keeps its payments (default: stylestore-fake-razorpay.json in the temp folder).</summary>
+    public string? FakeStateFile { get; set; }
+
     /// <summary>The store name shown in the checkout widget.</summary>
     public string MerchantName { get; set; } = "StyleStore";
 }

@@ -119,6 +119,28 @@ public class PaymentGatewayTests
         await Assert.ThrowsAsync<PaymentGatewayException>(() => fake.RefundAsync(failed, 5_000, "y"));
     }
 
+    [Fact]
+    public async Task Two_fakes_sharing_a_state_file_see_each_others_orders_and_payments_like_the_api_and_worker_do()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"fake-razorpay-{Guid.NewGuid():N}.json");
+        try
+        {
+            var api = new FakePaymentGateway(file);
+            var worker = new FakePaymentGateway(file);
+            var order = await api.CreateOrderAsync(12_345, "s9");
+            var (paymentId, _) = api.Pay(order.OrderId);
+
+            Assert.Equal("captured", (await worker.GetPaymentAsync(paymentId))!.Status);
+            Assert.Single(await worker.GetOrderPaymentsAsync(order.OrderId));
+            await worker.RefundAsync(paymentId, 12_345, "s9");
+            Assert.Single(api.Refunds);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Theory]
     [InlineData("Development", null, true)]
     [InlineData("Production", null, false)]

@@ -26,7 +26,10 @@ public static class PaymentsModule
         services.AddOptions<RazorpayOptions>().BindConfiguration(RazorpayOptions.Section).ValidateOnStart();
         services.AddSingleton<IValidateOptions<RazorpayOptions>, RazorpayOptionsValidator>();
         services.AddHttpClient<RazorpayGateway>(client => client.Timeout = TimeSpan.FromSeconds(20));
-        services.AddSingleton<FakePaymentGateway>();
+        // Development shares the fake's payments between the API and the worker through a file; tests keep them in memory.
+        services.AddSingleton(sp => new FakePaymentGateway(sp.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            ? sp.GetRequiredService<IOptions<RazorpayOptions>>().Value.FakeStateFile ?? Path.Combine(Path.GetTempPath(), "stylestore-fake-razorpay.json")
+            : null));
         services.AddTransient<IPaymentGateway>(sp =>
             RazorpayOptionsValidator.EffectiveProvider(sp.GetRequiredService<IOptions<RazorpayOptions>>().Value).Equals("Razorpay", StringComparison.OrdinalIgnoreCase)
                 ? sp.GetRequiredService<RazorpayGateway>()
