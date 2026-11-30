@@ -1010,6 +1010,81 @@ namespace StyleStore.Migrations.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StyleStore.Identity.Domain.Address", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("city");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Landmark")
+                        .HasColumnType("text")
+                        .HasColumnName("landmark");
+
+                    b.Property<string>("Line1")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("line1");
+
+                    b.Property<string>("Line2")
+                        .HasColumnType("text")
+                        .HasColumnName("line2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Pincode")
+                        .IsRequired()
+                        .HasColumnType("char(6)")
+                        .HasColumnName("pincode");
+
+                    b.Property<string>("StateCode")
+                        .IsRequired()
+                        .HasColumnType("char(2)")
+                        .HasColumnName("state_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_addresses");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_addresses_default")
+                        .HasFilter("is_default");
+
+                    b.ToTable("addresses", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_addresses_phone", "phone ~ '^\\+91[6-9][0-9]{9}$'");
+
+                            t.HasCheckConstraint("ck_addresses_pincode", "pincode ~ '^[1-9][0-9]{5}$'");
+                        });
+                });
+
             modelBuilder.Entity("StyleStore.Identity.Domain.AdminDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2243,6 +2318,16 @@ namespace StyleStore.Migrations.Migrations
                         .HasConstraintName("fk_variant_facets_variants_variant_id");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("StyleStore.Identity.Domain.Address", b =>
+                {
+                    b.HasOne("StyleStore.Identity.Domain.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_addresses_customers_customer_id");
                 });
 
             modelBuilder.Entity("StyleStore.Identity.Domain.AdminDevice", b =>

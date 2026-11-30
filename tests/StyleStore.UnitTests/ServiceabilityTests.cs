@@ -1,3 +1,4 @@
+using StyleStore.SharedKernel;
 using StyleStore.Shipping.Domain;
 using StyleStore.Shipping.Serviceability;
 

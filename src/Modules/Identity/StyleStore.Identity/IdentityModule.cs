@@ -61,6 +61,7 @@ public static class IdentityModule
         services.AddScoped<CustomerSessions>();
         services.AddScoped<CustomerAccounts>();
         services.AddScoped<Wishlist>();
+        services.AddScoped<Addresses>();
         services.AddScoped<SignInService>();
         services.AddScoped<AdminAuthService>();
         services.AddScoped<AdminPasswordService>();
@@ -93,6 +94,7 @@ public static class IdentityModule
         AuthEndpoints.Map(app.MapGroup("/api/v1/auth").RequireRateLimiting(PublicRateLimiting.PolicyName));
         MeEndpoints.Map(app.MapGroup("/api/v1/me").RequireAuthorization(AuthConstants.CustomerPolicy).RequireRateLimiting(PublicRateLimiting.PolicyName));
         WishlistEndpoints.Map(app.MapGroup("/api/v1/account/wishlist").RequireCustomer().RequireRateLimiting(PublicRateLimiting.PolicyName));
+        AddressEndpoints.Map(app.MapGroup("/api/v1/account/addresses").RequireCustomer().RequireRateLimiting(PublicRateLimiting.PolicyName));
 
         // Admin sign-in: a stricter per-IP limit on top of the per-account lockout.
         AdminAuthEndpoints.Map(app.MapGroup("/api/v1/admin/auth").RequireRateLimiting(PublicRateLimiting.AuthPolicyName));

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { formatIndianMobile } from "@/lib/phone";
 import { useCustomer } from "./CustomerProvider";
@@ -34,6 +35,12 @@ export function AccountMenu() {
       {menuOpen && (
         <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-md border border-line bg-background p-2 shadow-lg">
           <p className="px-2 py-1 text-xs text-muted">Signed in as {formatIndianMobile(customer.phone)}</p>
+          <Link href="/account/wishlist" role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded px-2 py-2 text-sm hover:bg-line">
+            Wishlist
+          </Link>
+          <Link href="/account/addresses" role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded px-2 py-2 text-sm hover:bg-line">
+            Addresses
+          </Link>
           <button
             type="button"
             role="menuitem"

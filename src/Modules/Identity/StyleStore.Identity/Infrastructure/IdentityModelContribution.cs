@@ -54,6 +54,23 @@ public sealed class IdentityModelContribution : IModelContribution
             e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<Address>(e =>
+        {
+            e.ToTable("addresses", Schema, t =>
+            {
+                t.HasCheckConstraint("ck_addresses_pincode", "pincode ~ '^[1-9][0-9]{5}$'");
+                t.HasCheckConstraint("ck_addresses_phone", "phone ~ '^\\+91[6-9][0-9]{9}$'");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.StateCode).HasColumnType("char(2)");
+            e.Property(x => x.Pincode).HasColumnType("char(6)");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.HasIndex(x => x.CustomerId);
+            // At most one default per customer.
+            e.HasIndex(x => x.CustomerId).IsUnique().HasFilter("is_default").HasDatabaseName("ux_addresses_default");
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<CustomerSession>(e =>
         {
             e.ToTable("sessions", Schema);

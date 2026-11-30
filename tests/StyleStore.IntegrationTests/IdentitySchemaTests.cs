@@ -35,7 +35,7 @@ public class IdentitySchemaTests(PostgresFixture db)
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'identity' ORDER BY 1", r => r.GetString(0));
 
         Assert.Equal(
-            new[] { "admin_devices", "admin_login_challenges", "admin_password_tokens", "admin_recovery_codes", "admin_sessions", "admin_users", "customers", "otp_requests", "sessions", "wishlist_items" },
+            new[] { "addresses", "admin_devices", "admin_login_challenges", "admin_password_tokens", "admin_recovery_codes", "admin_sessions", "admin_users", "customers", "otp_requests", "sessions", "wishlist_items" },
             tables);
     }
 

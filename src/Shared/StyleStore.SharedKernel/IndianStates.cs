@@ -1,4 +1,4 @@
-namespace StyleStore.Shipping.Serviceability;
+namespace StyleStore.SharedKernel;
 
 /// <summary>States and union territories by their two-letter code (ISO 3166-2:IN as revised in 2023: CG, OD, TS, UK).</summary>
 public static class IndianStates
