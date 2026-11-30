@@ -19,6 +19,9 @@ public static class OrdersModule
         services.AddOptions<CheckoutOptions>().BindConfiguration("Razorpay");
         services.AddScoped<CodPolicy>();
         services.AddScoped<CheckoutService>();
+        services.AddScoped<FinalizeCheckout>();
+        services.AddScoped<ConfirmCheckout>();
+        services.AddJobHandler<FinalizeCheckoutHandler>(SharedJobs.FinalizeCheckout, TimeSpan.FromSeconds(30));
         return services;
     }
 

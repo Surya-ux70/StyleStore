@@ -21,6 +21,9 @@ public static class CheckoutEndpoints
     {
         group.MapPost("/sessions", async (StartCheckoutRequest? body, HttpContext http, ClaimsPrincipal user, CheckoutService checkout, IIdempotencyStore keys, CancellationToken ct) =>
             await IdempotentAsync(http, keys, $"checkout:create:{user.CustomerId()}", body, () => checkout.StartAsync(user.CustomerId(), body, ct), ct));
+
+        group.MapPost("/sessions/{id:guid}/confirm", async (Guid id, ConfirmCheckoutRequest? body, HttpContext http, ClaimsPrincipal user, ConfirmCheckout confirm, IIdempotencyStore keys, CancellationToken ct) =>
+            await IdempotentAsync(http, keys, $"checkout:confirm:{id}", body, () => confirm.ConfirmAsync(user.CustomerId(), id, body, ct), ct));
     }
 
     /// <summary>Runs <paramref name="action"/> once per Idempotency-Key and stores its answer for replay (not 5xx answers, which may be retried).</summary>
