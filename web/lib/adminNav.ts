@@ -28,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/coupons", label: "Coupons", permission: "commerce.write", milestone: 5 },
   { href: "/admin/reviews", label: "Reviews", permission: "content.write", milestone: 7 },
   { href: "/admin/customers", label: "Customers", permission: "customers.read", milestone: 6 },
+  { href: "/admin/settings", label: "Settings", permission: "settings.write", milestone: 5 },
   { href: "/admin/users", label: "Admin users", permission: "admins.manage", milestone: 3 },
   { href: "/admin/audit", label: "Audit log", permission: "audit.read", milestone: 3 },
 ];

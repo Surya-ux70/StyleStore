@@ -33,6 +33,7 @@ public static class PlatformModule
         AuditLogEndpoints.Map(app.MapGroup("/api/v1/admin/audit-log").RequireRateLimiting(PublicRateLimiting.PolicyName));
         JobsEndpoints.Map(app.MapGroup("/api/v1/admin/jobs").RequireRateLimiting(PublicRateLimiting.PolicyName));
         DashboardEndpoints.Map(app.MapGroup("/api/v1/admin/dashboard").RequireRateLimiting(PublicRateLimiting.PolicyName));
+        SettingsEndpoints.Map(app.MapGroup("/api/v1/admin/settings").RequireRateLimiting(PublicRateLimiting.PolicyName));
         return app;
     }
 

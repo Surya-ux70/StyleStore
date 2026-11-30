@@ -17,7 +17,7 @@ describe("visibleNav", () => {
 
   it("hides pages of later milestones even from the owner, and shows them once shipped", () => {
     const all = NAV_ITEMS.map((i) => i.permission).filter((p): p is string => p !== null);
-    expect(labels(all)).toEqual(["Dashboard", "Products", "Media", "Inventory", "Collections", "Homepage", "Coupons", "Admin users", "Audit log"]);
+    expect(labels(all)).toEqual(["Dashboard", "Products", "Media", "Inventory", "Collections", "Homepage", "Coupons", "Settings", "Admin users", "Audit log"]);
     expect(labels(all, 7)).toContain("Orders");
     expect(labels(all, 7)).toContain("Looks");
   });
